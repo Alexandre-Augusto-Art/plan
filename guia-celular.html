@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Usar o Plan no celular · Plan</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="styles.css">
+<script src="theme.js"></script>
+</head>
+<body>
+<main class="guide">
+  <h1>Usar o Plan no celular</h1>
+  <p>Computador e celular guardam cada um a sua cópia e trocam as mudanças por um repositório privado do GitHub. É gratuito e você prepara uma vez só. Os nomes dos menus do GitHub aparecem em inglês e podem variar um pouco.</p>
+  <section class="card">
+    <h2>1. Criar o repositório dos dados</h2>
+    <ol>
+      <li>Entre na sua conta do <a href="https://github.com/login" target="_blank" rel="noopener">GitHub</a>, ou crie uma.</li>
+      <li>Abra a <a href="https://github.com/new?name=plan-dados&amp;visibility=private" target="_blank" rel="noopener">criação de repositório</a>. O nome é <strong>plan-dados</strong>.</li>
+      <li>Confira se está marcado <strong>Private</strong> e crie.</li>
+    </ol>
+  </section>
+  <section class="card">
+    <h2>2. Criar a chave de acesso</h2>
+    <ol>
+      <li>Abra a <a href="https://github.com/settings/personal-access-tokens/new?name=Plan&amp;description=Sincronizar+o+Plan&amp;expires_in=366&amp;contents=write" target="_blank" rel="noopener">criação de chave</a>, já preenchida.</li>
+      <li>Em <strong>Repository access</strong>, marque <strong>Only select repositories</strong> e escolha só <strong>plan-dados</strong>.</li>
+      <li>Em <strong>Permissions</strong>, confira se <strong>Contents</strong> está como <strong>Read and write</strong>.</li>
+      <li>Gere a chave e copie. O GitHub só a mostra uma vez.</li>
+    </ol>
+    <p>Crie uma chave para cada aparelho, com nomes como “Plan PC” e “Plan celular”. Assim dá para cancelar uma sem parar a outra. Elas duram até um ano; depois, crie outra, desconecte e conecte de novo.</p>
+  </section>
+  <section class="card">
+    <h2>3. Conectar o computador</h2>
+    <ol>
+      <li>No Plan do computador, abra <strong>Sincronizar</strong>.</li>
+      <li>Escreva <strong>seu-usuario/plan-dados</strong>, cole a chave e invente a senha dos dados.</li>
+      <li>Anote a senha em um lugar seguro. Sem ela, os dados do GitHub não abrem.</li>
+    </ol>
+  </section>
+  <section class="card">
+    <h2>4. Conectar o celular</h2>
+    <ol>
+      <li>No navegador do celular, abra <strong>https://seu-usuario.github.io/plan/</strong>.</li>
+      <li>No Android, use o menu do Chrome e <strong>Adicionar à tela inicial</strong>. No iPhone, use Compartilhar e <strong>Adicionar à Tela de Início</strong> no Safari.</li>
+      <li>Abra o Plan pelo ícone novo. Crie nele a chave do celular (passo 2) e use a <strong>mesma senha</strong> do computador.</li>
+    </ol>
+  </section>
+  <section class="card">
+    <h2>Como funciona no dia a dia</h2>
+    <ul>
+      <li>Sem internet, use normalmente. As mudanças são enviadas quando a conexão voltar e o Plan estiver aberto.</li>
+      <li>Se o mesmo item mudar nos dois aparelhos, vale a mudança mais recente.</li>
+      <li>Os eventos do Google aparecem só no computador. Os eventos do Plan aparecem nos dois.</li>
+      <li>O Plan não toca avisos no celular.</li>
+    </ul>
+  </section>
+  <section class="card warn">
+    <h2>Se perder o celular</h2>
+    <p>Apague a chave dele em <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">suas chaves do GitHub</a>. Isso corta novas sincronizações, mas a cópia que já estava no aparelho continua nele. Por isso, use o bloqueio de tela do celular.</p>
+  </section>
+</main>
+</body>
+</html>
