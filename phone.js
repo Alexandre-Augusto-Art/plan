@@ -74,8 +74,8 @@ async function start() {
 
 function welcome() {
   document.querySelector("main").replaceChildren(h("div.start",
-    h("h1", "Plan no celular"),
-    h("p", "Conecte aos dados que o Plan do computador já enviou. Depois disso, ele abre mesmo sem internet."),
+    h("h1", "Conectar o Plan"),
+    h("p", "Conecte este aparelho aos dados que o Plan do seu computador já enviou. Depois disso, ele abre mesmo sem internet."),
     guideLink(),
     h("section.card", syncForm({
       phone: true,
