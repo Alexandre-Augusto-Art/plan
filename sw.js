@@ -1,7 +1,7 @@
 // Guarda o app no aparelho para abrir sem internet. `build-phone.js` preenche a
 // lista de arquivos e a versão, que muda quando qualquer arquivo muda.
-const CACHE = "plan-b999cf3022c8";
-const FILES = ["./","agenda.js","app.js","area.js","calendar.js","core.js","editor.js","galpao.html","github.js","guia-celular.html","icon-180.png","icon-192.png","icon-512.png","icon.svg","icons.js","images.js","index.html","items.js","manifest.webmanifest","phone.js","projects.js","published.js","recurrence.js","richtext.js","state.js","styles.css","sync.js","tasks.js","theme.js","today.js","ui.js"];
+const CACHE = "plan-b286fd09b171";
+const FILES = ["./","agenda.js","app.js","area.js","calendar.js","core.js","editor.js","embed.js","frame.html","galpao.html","github.js","guia-celular.html","icon-180.png","icon-192.png","icon-512.png","icon.svg","icons.js","images.js","index.html","items.js","manifest.webmanifest","phone.js","projects.js","published.js","recurrence.js","richtext.js","state.js","styles.css","sync.js","tasks.js","theme.js","today.js","ui.js"];
 
 addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE)

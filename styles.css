@@ -261,6 +261,15 @@ body:not(.app) #sidebar { display: none; }
 .zoomed { padding: 0; cursor: zoom-out; }
 .zoomed img { display: block; max-width: 100%; max-height: 86dvh; }
 dialog:has(.zoomed) { width: fit-content; max-width: calc(100% - 24px); padding: 8px; }
+.project:has(> .blocks [data-type="embed"]) { max-width: 1080px; }
+.project:has(> .blocks [data-type="embed"]) .block .text { max-width: 76ch; }
+.embed { flex: 1; min-width: 0; margin: 8px 0; }
+.embed iframe { display: block; width: 100%; height: 160px; border: 0; }
+.embed .late { margin-top: 8px; }
+.embed .late[hidden], .embed-code[hidden] { display: none; }
+.embed-code { display: grid; gap: 10px; margin-top: 10px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.embed-code textarea { width: 100%; padding: 12px; font: .9rem/1.5 Consolas, ui-monospace, monospace; white-space: pre; overflow: auto; resize: vertical; tab-size: 2; }
+.embed-code .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 @media (max-width: 560px) {
   .project-title, .project-icon { font-size: 1.5rem; }
   .project-icon { width: 52px; }

@@ -101,9 +101,10 @@ function withStart(task, before, today) {
 // Cada bloco é um registro próprio, para que mudanças feitas em aparelhos
 // diferentes na mesma página se juntem em vez de uma apagar a outra.
 export const STATUS = { idea: "Ideia", active: "Em andamento", paused: "Pausado", done: "Concluído" };
-export const BLOCKS = ["text", "h1", "h2", "bullet", "number", "todo", "quote", "code", "divider", "image", "link"];
-const PROJECT_FIELDS = { title: text(200), area: oneOf(AREAS), icon: text(16), status: oneOf(Object.keys(STATUS)) };
+export const BLOCKS = ["text", "h1", "h2", "bullet", "number", "todo", "quote", "code", "divider", "image", "link", "embed"];
+const PROJECT_FIELDS = { title: text(200), area: oneOf(AREAS), icon: text(16), status: oneOf(Object.keys(STATUS)), cover: (v) => (v === null ? null : fileId(v)) };
 const TEXT_MAX = 20_000;
+export const CODE_MAX = 100_000;
 export const FILE_MAX = 900_000;
 
 export function safeUrl(value) {
@@ -138,12 +139,23 @@ function cleanRuns(runs) {
     return { t: run.t, ...(run.b && { b: 1 }), ...(run.i && { i: 1 }), ...(link && { a: link }) };
   });
 }
+// Últimos valores dos controles de um bloco interativo: { id: texto ou marcado }.
+function cleanValues(values) {
+  if (!values || typeof values !== "object" || Array.isArray(values)) throw new InputError("Valores inválidos.");
+  return Object.fromEntries(Object.entries(values).slice(0, 300)
+    .filter(([name, value]) => name.length <= 100 && (typeof value === "boolean" || (typeof value === "string" && value.length <= 5000))));
+}
 function cleanBlock(input, project) {
   const type = oneOf(BLOCKS)(input?.type);
   if (!Number.isFinite(input.pos)) throw new InputError("Posição inválida.");
   const block = { project, type, pos: input.pos, runs: cleanRuns(input.runs ?? []) };
   if (type === "todo") block.done = input.done === true;
   if (type === "image") block.file = fileId(input.file);
+  if (type === "embed") {
+    if (typeof input.code !== "string" || input.code.length > CODE_MAX) throw new InputError("O código deste bloco está grande demais.");
+    block.code = input.code;
+    block.values = cleanValues(input.values ?? {});
+  }
   if (type === "link") {
     block.url = safeUrl(input.url);
     if (!block.url) throw new InputError("Endereço inválido. Ele começa com https://");
@@ -194,8 +206,8 @@ export function createCore({ records, save, today = localToday, now = Date.now }
       const todos = blocks.filter((block) => block.type === "todo");
       return {
         ...page,
-        cover: blocks.find((block) => block.type === "image")?.file ?? null,
-        excerpt: (blocks.map(plain).find(Boolean) ?? "").slice(0, 160),
+        cover: page.cover ?? blocks.find((block) => block.type === "image")?.file ?? null,
+        excerpt: (blocks.filter((block) => block.type === "text").map(plain).find(Boolean) ?? blocks.map(plain).find(Boolean) ?? "").slice(0, 160),
         todos: todos.length,
         done: todos.filter((block) => block.done).length,
       };

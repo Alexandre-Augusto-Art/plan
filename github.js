@@ -99,7 +99,8 @@ export function createSync({ config, merge, files, create = false, delay = 2000,
   // Cada imagem é um arquivo criptografado à parte, enviado uma vez só. O nome
   // leva um pedaço do sal: com outra senha, os arquivos são outros.
   const imagePath = ({ repo, salt }, id) => `/repos/${repo}/contents/imagens/${salt.replace(/\W/g, "").slice(0, 8)}-${id}`;
-  const imagesIn = (records) => [...new Set(Object.values(records).map(({ v }) => v?.file).filter(Boolean))];
+  const imagesIn = (records) => [...new Set(Object.entries(records).flatMap(([key, { v }]) =>
+  (key.startsWith("block:") && v?.type === "image" ? [v.file] : key.startsWith("project:") && v?.cover ? [v.cover] : [])))];
 
   async function sendImages(settings, records) {
     for (const id of imagesIn(records)) {

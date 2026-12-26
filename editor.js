@@ -1,5 +1,6 @@
 // Página de um projeto: uma lista de blocos editáveis.
 import { STATUS, safeUrl } from "./core.js";
+import { MODELS, createHub, embed } from "./embed.js";
 import { icon } from "./icons.js";
 import { image, imageUrl, saveImage } from "./images.js";
 import { linkify, readRuns, select, selectionIn, showRuns, sliceRuns, textOf } from "./richtext.js";
@@ -18,8 +19,9 @@ const TYPES = [
   ["divider", "Divisória", "Linha entre partes"],
   ["image", "Imagem", "Do seu aparelho"],
   ["link", "Cartão de link", "Um site em destaque"],
+  ["embed", "Interativo", "Gráficos e calculadoras em código"],
 ];
-const NO_TEXT = ["divider", "link"];
+const NO_TEXT = ["divider", "link", "embed"];
 const LISTS = ["bullet", "number", "todo"];
 const PLACEHOLDER = { text: "Escreva, ou digite / para ver os blocos", h1: "Título", h2: "Subtítulo", image: "Legenda", quote: "Citação", code: "Código" };
 // Atalhos no começo da linha, como no Markdown.
@@ -37,6 +39,7 @@ export function createEditor(project, areas) {
   let timer;
   let queue = Promise.resolve();
   const nodes = new Map();
+  const hub = createHub();
 
   // --- Gravar ---------------------------------------------------------------
   const status = h("span.muted.save-state", { role: "status" });
@@ -161,6 +164,7 @@ export function createEditor(project, areas) {
         h("button.ghost.zoom", { type: "button", "aria-label": "Ampliar a imagem", onclick: () => zoom(block) }, image(block.file, textOf(block.runs))), field),
       link: () => h("a.bookmark", { href: block.url, target: "_blank", rel: "noopener" }, icon("link"),
         h("span", h("strong", textOf(block.runs) || new URL(block.url).host || block.url), h("small", block.url))),
+      embed: () => embed(block, hub, touch),
       todo: () => [h("input", {
         type: "checkbox", checked: block.done === true, "aria-label": "Concluir",
         onchange: (event) => { block.done = event.target.checked; node.classList.toggle("checked", block.done); touch(); },
@@ -218,6 +222,12 @@ export function createEditor(project, areas) {
     const empty = hasText(block) && !textOf(block.runs);
     if (type === "image") return pickImages(block);
     if (type === "link") return askCard(block);
+    if (type === "embed") {
+      const added = insert(indexOf(block) + 1, { type, code: MODELS["Gráfico"], values: {} });
+      if (empty) remove(block);
+      if (!blocks[indexOf(added) + 1]) insert(blocks.length, { type: "text" });
+      return editCode(added);
+    }
     if (type === "divider") {
       const line = insert(indexOf(block) + 1, { type });
       if (empty) remove(block);
@@ -227,10 +237,16 @@ export function createEditor(project, areas) {
     change(block, { type });
     return focusEnd(block);
   }
+  const editCode = (block) => {
+    nodes.get(block.id).querySelector(".embed").edit(true);
+    nodes.get(block.id).scrollIntoView({ block: "nearest" });
+  };
   function openOptions(block) {
     const at = indexOf(block);
     const node = nodes.get(block.id);
     openMenu(node, [
+      block.type === "embed" && { label: "Editar código", run: () => editCode(block) },
+      block.type === "image" && { label: "Usar como capa", run: () => { saveMeta({ cover: block.file }); toast("Capa do projeto trocada"); } },
       block.type === "link" && { label: "Editar link", run: () => askCard(block, true) },
       at > 0 && { label: "Mover para cima", run: () => move(block, at - 1) },
       at < blocks.length - 1 && { label: "Mover para baixo", run: () => move(block, at + 2) },
@@ -242,7 +258,7 @@ export function createEditor(project, areas) {
   const place = () => (blocks.includes(current) ? current : blocks.at(-1));
   function addBlock(type) {
     const after = place();
-    if (["image", "link", "divider"].includes(type)) return apply(after, type);
+    if (["image", "link", "divider", "embed"].includes(type)) return apply(after, type);
     if (hasText(after) && !textOf(after.runs)) return apply(after, type);
     return focus(insert(indexOf(after) + 1, { type }));
   }

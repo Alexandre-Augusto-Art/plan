@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<!-- Palco dos blocos interativos. O código roda no quadro de dentro, sem rede e
+     sem acesso ao Plan. Ele herda esta política, por isso ela não libera nada de fora. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>Bloco interativo</title>
+<style>
+:root{color-scheme:dark;--bg:light-dark(#f1f2ee,#17171b);--surface:light-dark(#fff,#222227);--raised:light-dark(#f1f2ee,#2d2d33);--text:light-dark(#1d1f1a,#f1f1f3);--muted:light-dark(#5d6158,#a0a0aa);--line:light-dark(#dcdfd6,#34343b);--field:light-dark(#8a8f83,#6c6c78);--danger:light-dark(#b3261e,#ff9d94);--lime:#9bc53d;--blue:light-dark(#2459b8,#8ab0f5);--orange:light-dark(#b8660f,#efb36c);--pink:light-dark(#a02c5d,#f494bd);--accent:light-dark(#4c6d0c,#a9d24b)}
+:root[data-theme=light]{color-scheme:light}
+[data-area=study]{--accent:var(--blue)}[data-area=work]{--accent:var(--orange)}[data-area=social]{--accent:var(--pink)}
+html,body{margin:0;background:var(--bg)}
+</style>
+<!-- Visual pronto para quem escreve um bloco: controles, tabelas, barras e colunas. -->
+<style id="kit">
+*{box-sizing:border-box;min-width:0}
+body{display:flow-root;color:var(--text);font:16px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;overflow-wrap:break-word}
+h1,h2,h3,p{margin:0}h1{font-size:1.6rem;line-height:1.25}h2{font-size:1.3rem;font-weight:600;line-height:1.3}h3{font-size:1.05rem;font-weight:600}
+strong,b{font-weight:600}a{color:var(--accent)}svg{max-width:100%}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.soft{color:var(--muted)}.small{font-size:.9rem}.neg{color:var(--danger)}
+.stack{display:grid;gap:12px;align-content:start}
+.card{padding:20px;background:var(--surface);border-radius:8px}
+.two,.three,.flow{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.flow{grid-template-columns:repeat(4,minmax(0,1fr))}
+.three>*,.flow>*{display:grid;gap:8px;align-content:start}
+.big{font-size:2.6rem;font-weight:600;line-height:1.15}.medium{font-size:1.35rem;font-weight:600;line-height:1.2;color:var(--accent)}
+.rows{margin:0;padding:0;list-style:none}
+.rows>li{display:flex;justify-content:space-between;gap:20px;padding:10px 0;border-top:1px solid var(--line)}.rows>li:first-child{border:0}
+.rows b{white-space:nowrap;font-variant-numeric:tabular-nums}.rows>.sum{border-top:2px solid var(--field);font-weight:600;font-size:1.1rem}
+.results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;color:var(--muted)}.results b{display:block;color:var(--text);font-size:1.25rem;line-height:1.3}
+.bars{display:grid;gap:12px}.bar span{display:flex;justify-content:space-between;gap:12px}
+.bar i{display:block;height:12px;margin-top:4px;background:var(--field);border-radius:4px}.bar.best i{background:var(--lime)}.bar.best{font-weight:600}
+label.field{display:grid;grid-template-columns:1fr auto;gap:0 12px}label.field output{font-weight:600}
+input[type=range]{grid-column:1/-1;width:100%;height:36px;margin:0;accent-color:var(--lime);cursor:pointer}
+input[type=checkbox]{flex:none;width:18px;height:18px;margin:0;accent-color:var(--lime)}
+label.check{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}
+input:not([type=range],[type=checkbox],[type=radio],[type=color]),select,textarea{width:100%;min-height:44px;padding:8px 12px;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--field);border-radius:6px}
+.buttons{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;min-height:44px;padding:8px 14px;color:var(--text);background:var(--raised);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+button:hover{border-color:var(--field)}button[aria-pressed=true]{color:#17171b;background:var(--lime);border-color:var(--lime);font-weight:600}
+@media(max-width:900px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.two,.three{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.flow{grid-template-columns:minmax(0,1fr)}.big{font-size:2.2rem}}
+</style>
+<style>iframe{display:block;width:100%;height:100vh;border:0}</style>
+</head>
+<body>
+<script>
+// Vai escrita no começo do quadro de dentro. Guarda sozinha os controles com id.
+function helper(values, shared) {
+  const post = (message) => parent.postMessage(message, "*");
+  const listeners = [];
+  window.plan = {
+    valores: values,
+    enviar: (data) => post({ type: "share", data }),
+    receber(run) { listeners.push(run); run(shared); },
+  };
+  const fields = () => [...document.querySelectorAll("input[id],select[id],textarea[id]")];
+  const name = (field) => (["checkbox", "radio"].includes(field.type) ? "checked" : "value");
+  const read = () => JSON.stringify(Object.fromEntries(fields().map((field) => [field.id, field[name(field)]])));
+  let last = null;
+  const size = () => post({ type: "size", height: Math.ceil(document.body.getBoundingClientRect().height) });
+  const save = () => setTimeout(() => {
+    const next = read();
+    if (last === null || next === last) return;
+    last = next;
+    post({ type: "values", values: JSON.parse(next) });
+  });
+  addEventListener("change", save);
+  addEventListener("click", (event) => {
+    save();
+    const link = event.target.closest?.("a[href]");
+    if (!link || link.getAttribute("href").startsWith("#")) return;
+    event.preventDefault();
+    post({ type: "open", url: link.href });
+  });
+  addEventListener("error", (event) => post({ type: "error", text: event.message }));
+  addEventListener("unhandledrejection", (event) => post({ type: "error", text: String(event.reason) }));
+  addEventListener("message", ({ source, data }) => {
+    if (source !== parent) return;
+    if (data.theme !== undefined) document.documentElement.dataset.theme = data.theme;
+    if (data.measure) size();
+    if (data.shared) {
+      shared = data.shared;
+      listeners.forEach((run) => run(shared));
+    }
+  });
+  addEventListener("DOMContentLoaded", () => {
+    for (const field of fields()) {
+      if (!Object.hasOwn(values, field.id) || field[name(field)] === values[field.id]) continue;
+      field[name(field)] = values[field.id];
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    last = read();
+    new ResizeObserver(size).observe(document.body);
+    // Fora da tela o navegador adia o ResizeObserver: mudanças no conteúdo avisam
+    // na hora, e o Plan pede a medida quando a largura muda.
+    new MutationObserver(size).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true });
+    size();
+  });
+}
+
+let inner;
+addEventListener("message", ({ source, origin, data }) => {
+  if (inner && source === inner.contentWindow) return parent.postMessage({ type: data?.type, data }, location.origin);
+  if (source !== parent || parent === window || origin !== location.origin) return;
+  if (data.theme !== undefined) document.documentElement.dataset.theme = data.theme;
+  if (data.code === undefined) return inner?.contentWindow.postMessage(data, "*");
+  const json = (value) => JSON.stringify(value).replaceAll("<", "\\u003c");
+  const [vars, kit] = document.querySelectorAll("style");
+  inner?.remove();
+  inner = document.createElement("iframe");
+  inner.title = "Conteúdo do bloco";
+  inner.setAttribute("sandbox", "allow-scripts");
+  inner.srcdoc = `<!DOCTYPE html><html lang="pt-BR" data-theme="${data.theme === "light" ? "light" : ""}"><head><meta charset="utf-8"><style>${vars.textContent}${kit.textContent}</style>`
+    + `<script>(${helper})(${json(data.values)},${json(data.shared)})<\/script></head><body data-area="${/^\w*$/.test(data.area) ? data.area : ""}">${data.code}`;
+  document.body.append(inner);
+});
+</script>
+</body>
+</html>
