@@ -4,6 +4,7 @@ import { h } from "./ui.js";
 import { agendaView } from "./agenda.js";
 import { areaView } from "./area.js";
 import { itemsView } from "./items.js";
+import { leaveProject, projectView } from "./projects.js";
 import { syncView } from "./sync.js";
 import { tasksView } from "./tasks.js";
 import { todayView } from "./today.js";
@@ -63,7 +64,11 @@ matchMedia("(min-width: 900px)").addEventListener("change", () => setMenu(false)
 
 function render() {
   const [pageId, sub] = location.hash.slice(1).split("/"); // #home/projetos
-  const page = pages.find(({ id }) => id === pageId) ?? pages[0];
+  let page = pages.find(({ id }) => id === pageId) ?? pages[0];
+  if (pageId === "projeto") {
+    const project = state.projects.find(({ id }) => id === sub);
+    page = { id: project?.area, area: project?.area, label: project?.title || "Projeto", view: () => projectView(project) };
+  } else leaveProject();
   // A tela é refeita a cada mudança; foco e seções abertas são mantidos.
   const focused = document.activeElement?.dataset?.key;
   const opened = [...main.querySelectorAll("details[open]")].map((node) => node.dataset.key);
@@ -74,7 +79,10 @@ function render() {
     if (link.hash === "#" + page.id) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
-  main.replaceChildren(...page.view(sub).flat(9).filter(Boolean));
+  const content = page.view(sub).flat(9).filter(Boolean);
+  // A página de um projeto continua a mesma, para não perder o cursor.
+  if (content.length === 1 && content[0] === main.firstChild) return;
+  main.replaceChildren(...content);
   tick();
   main.querySelectorAll("details").forEach((node) => { node.open = opened.includes(node.dataset.key); });
   if (focused) main.querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
@@ -104,7 +112,8 @@ addEventListener("hashchange", () => {
 });
 // Ao voltar para a aba ou virar o dia, atualiza a data e os dados.
 const idle = () => !document.hidden && !document.querySelector("dialog").open
-  && !document.activeElement?.matches("main input:not([type=checkbox])");
+  && !document.querySelector(".block-menu")
+  && !document.activeElement?.matches("main :is(input:not([type=checkbox]), select, [contenteditable])");
 const update = () => { if (idle()) return load({ onlyIfChanged: true }); };
 async function wake() {
   await update();

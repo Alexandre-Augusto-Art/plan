@@ -97,6 +97,62 @@ function withStart(task, before, today) {
   return task;
 }
 
+// --- Projetos: páginas feitas de blocos ----------------------------------
+// Cada bloco é um registro próprio, para que mudanças feitas em aparelhos
+// diferentes na mesma página se juntem em vez de uma apagar a outra.
+export const STATUS = { idea: "Ideia", active: "Em andamento", paused: "Pausado", done: "Concluído" };
+export const BLOCKS = ["text", "h1", "h2", "bullet", "number", "todo", "quote", "code", "divider", "image", "link"];
+const PROJECT_FIELDS = { title: text(200), area: oneOf(AREAS), icon: text(16), status: oneOf(Object.keys(STATUS)) };
+const TEXT_MAX = 20_000;
+export const FILE_MAX = 900_000;
+
+export function safeUrl(value) {
+  try {
+    const url = new URL(String(value).trim());
+    return ["http:", "https:", "mailto:"].includes(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+const fileId = (v) => {
+  if (typeof v !== "string" || !/^[\w-]{8,60}$/.test(v)) throw new InputError("Imagem inválida.");
+  return v;
+};
+export function checkFile(id, bytes) {
+  fileId(id);
+  const starts = (at, ...codes) => codes.every((code, i) => bytes[at + i] === code);
+  const image = starts(0, 0xff, 0xd8, 0xff) || (starts(0, 0x52, 0x49, 0x46, 0x46) && starts(8, 0x57, 0x45, 0x42, 0x50));
+  if (!image) throw new InputError("Formato de imagem não aceito.");
+  if (bytes.length > FILE_MAX) throw new InputError("Imagem grande demais.");
+}
+
+// Texto com formatação: trechos { t, b, i, a }, com negrito, itálico e link.
+function cleanRuns(runs) {
+  if (!Array.isArray(runs)) throw new InputError("Texto inválido.");
+  let size = 0;
+  return runs.map((run) => {
+    if (typeof run?.t !== "string") throw new InputError("Texto inválido.");
+    size += run.t.length;
+    if (size > TEXT_MAX) throw new InputError("Este bloco está grande demais. Divida o texto em mais blocos.");
+    const link = run.a && safeUrl(run.a);
+    return { t: run.t, ...(run.b && { b: 1 }), ...(run.i && { i: 1 }), ...(link && { a: link }) };
+  });
+}
+function cleanBlock(input, project) {
+  const type = oneOf(BLOCKS)(input?.type);
+  if (!Number.isFinite(input.pos)) throw new InputError("Posição inválida.");
+  const block = { project, type, pos: input.pos, runs: cleanRuns(input.runs ?? []) };
+  if (type === "todo") block.done = input.done === true;
+  if (type === "image") block.file = fileId(input.file);
+  if (type === "link") {
+    block.url = safeUrl(input.url);
+    if (!block.url) throw new InputError("Endereço inválido. Ele começa com https://");
+  }
+  return block;
+}
+const byPosition = (a, b) => a.pos - b.pos || (a.id < b.id ? -1 : 1);
+const plain = (block) => block.runs.map((run) => run.t).join("").trim();
+
 const newId = () => `${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
 export const isNewer = (a, b) => !b || a.t > b.t || (a.t === b.t && JSON.stringify(a.v) > JSON.stringify(b.v));
 
@@ -107,7 +163,8 @@ export function createCore({ records, save, today = localToday, now = Date.now }
     for (const [key, record] of list) records.set(key, record);
   };
   // Sempre depois da versão anterior, mesmo com o relógio atrasado.
-  const put = (key, v) => commit([[key, { t: Math.max(now(), (records.get(key)?.t ?? 0) + 1), v }]]);
+  const next = (key, v) => [key, { t: Math.max(now(), (records.get(key)?.t ?? 0) + 1), v }];
+  const put = (key, v) => commit([next(key, v)]);
   const get = (key) => {
     const value = records.get(key)?.v;
     if (!value) throw new InputError("Este registro não existe mais.");
@@ -115,9 +172,36 @@ export function createCore({ records, save, today = localToday, now = Date.now }
   };
   const remove = (key) => { if (records.get(key)?.v) put(key, null); };
   const list = (kind) => [...records]
-    .filter(([key, { v }]) => v !== null && key.startsWith(kind + ":"))
+    .filter(([key, { v }]) => v !== null && !v.gone && key.startsWith(kind + ":"))
     .map(([key, { v }]) => ({ id: key.slice(kind.length + 1), ...v }))
     .sort((a, b) => (a.id < b.id ? -1 : 1));
+
+  const blocksOf = (id) => list("block").filter((block) => block.project === id).sort(byPosition);
+
+  // Resumo para os cartões. `updated` muda quando qualquer parte da página muda.
+  function projects() {
+    const pages = new Map(list("project").map((project) => [project.id, { ...project, updated: records.get("project:" + project.id).t, blocks: [] }]));
+    for (const [key, { t, v }] of records) {
+      if (!key.startsWith("block:")) continue;
+      // O bloco excluído guarda a página, para que a exclusão também conte como mudança.
+      const page = pages.get(v?.project);
+      if (!page) continue;
+      page.updated = Math.max(page.updated, t);
+      if (!v.gone) page.blocks.push({ id: key.slice(6), ...v });
+    }
+    return [...pages.values()].map(({ blocks, ...page }) => {
+      blocks.sort(byPosition);
+      const todos = blocks.filter((block) => block.type === "todo");
+      return {
+        ...page,
+        cover: blocks.find((block) => block.type === "image")?.file ?? null,
+        excerpt: (blocks.map(plain).find(Boolean) ?? "").slice(0, 160),
+        todos: todos.length,
+        done: todos.filter((block) => block.done).length,
+      };
+    }).sort((a, b) => b.updated - a.updated);
+  }
+  const updated = (id) => projects().find((project) => project.id === id)?.updated;
 
   return {
     state: () => ({
@@ -126,6 +210,7 @@ export function createCore({ records, save, today = localToday, now = Date.now }
         .sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999")),
       items: list("item"),
       events: list("event"),
+      projects: projects(),
       checks: list("check").map(({ id }) => id),
     }),
 
@@ -176,6 +261,40 @@ export function createCore({ records, save, today = localToday, now = Date.now }
     },
     deleteEvent: (id) => remove("event:" + id),
 
+    addProject(input) {
+      const id = newId();
+      commit([
+        next("project:" + id, clean(PROJECT_FIELDS, { title: "", area: null, icon: "", status: "active", ...input })),
+        next("block:" + newId(), cleanBlock({ type: "text", pos: 1 }, id)),
+      ]);
+      return id;
+    },
+    editProject(id, input) {
+      put("project:" + id, { ...get("project:" + id), ...clean(PROJECT_FIELDS, input) });
+      return { updated: updated(id) };
+    },
+    deleteProject(id) {
+      get("project:" + id);
+      commit([next("project:" + id, null), ...blocksOf(id).map((block) => next("block:" + block.id, { project: id, gone: true }))]);
+    },
+    project: (id) => ({ id, ...get("project:" + id), updated: updated(id), blocks: blocksOf(id).map(({ project, ...block }) => block) }),
+    // Grava só os blocos que mudaram.
+    saveBlocks(id, { save: changed = [], remove: removed = [] }) {
+      get("project:" + id);
+      if (!Array.isArray(changed) || !Array.isArray(removed)) throw new InputError("Dados inválidos.");
+      const key = (blockId) => {
+        if (typeof blockId !== "string" || !/^[\w-]{4,60}$/.test(blockId)) throw new InputError("Bloco inválido.");
+        const owner = records.get("block:" + blockId)?.v?.project;
+        if (owner && owner !== id) throw new InputError("Bloco de outro projeto.");
+        return "block:" + blockId;
+      };
+      commit([
+        ...changed.map((block) => next(key(block?.id), cleanBlock(block, id))),
+        ...removed.map((blockId) => next(key(blockId), { project: id, gone: true })),
+      ]);
+      return { updated: updated(id) };
+    },
+
     setCheck(key, done) {
       const name = "check:" + text(500, true)(key);
       if (done) {
@@ -214,6 +333,11 @@ export function coreRoute(core, method, path, body) {
     case "POST entries": return { id: core.addEvent(body) };
     case "PATCH entries/id": core.editEvent(id, body); return {};
     case "DELETE entries/id": core.deleteEvent(id); return {};
+    case "POST projects": return { id: core.addProject(body) };
+    case "GET projects/id": return core.project(id);
+    case "PATCH projects/id": return core.editProject(id, body);
+    case "DELETE projects/id": core.deleteProject(id); return {};
+    case "PUT projects/id/blocks": return core.saveBlocks(id, body);
     case "PUT checks": core.setCheck(body.key, body.done === true); return {};
     default: return null;
   }

@@ -199,3 +199,72 @@ a.row { color: inherit; text-decoration: none; }
 .start { display: grid; gap: 16px; max-width: 480px; margin: 0 auto; padding: 32px 16px 64px; }
 /* Antes de conectar ainda não há menu: sem isto, ele ocupa a primeira tela. */
 body:not(.app) #sidebar { display: none; }
+
+/* Projetos */
+.project-card { display: block; color: var(--text); text-decoration: none; }
+.project-card:hover { background: var(--raised); }
+.project-card .picture { display: block; margin: -20px -20px 0; }
+.project-card img { display: block; width: 100%; height: 150px; object-fit: cover; border-radius: 8px 8px 0 0; }
+.project { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; width: 100%; max-width: 820px; margin: 0 auto; }
+.project-top { display: flex; align-items: center; gap: 12px; min-height: 40px; }
+.project-top a { display: flex; align-items: center; gap: 6px; text-decoration: none; }
+.save-state { font-size: .875rem; }
+.project-head { display: flex; align-items: center; gap: 8px; }
+.project-title, .project-icon { padding: 4px 8px; background: none; border: 1px solid transparent; border-radius: 6px; font-weight: 700; font-size: 2rem; line-height: 1.2; }
+.project-title { flex: 1; min-width: 0; }
+.project-icon { flex: none; width: 64px; text-align: center; }
+.project-title:hover, .project-icon:hover { border-color: var(--line); }
+.project-meta select { width: auto; }
+.toolbar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+.toolbar button { min-width: 40px; min-height: 40px; padding: 6px 12px; }
+.adder { position: relative; }
+
+.blocks { counter-reset: item; }
+.block { position: relative; display: flex; align-items: flex-start; gap: 8px; padding: 2px 0; }
+.block .text { flex: 1; min-width: 0; padding: 4px 6px; border-radius: 4px; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1.05rem; line-height: 1.6; }
+.block .text:empty::before { content: attr(data-placeholder); color: var(--muted); pointer-events: none; }
+.block[data-type="text"] .text:empty:not(:focus)::before { content: none; }
+.block[data-type="text"]:only-child .text:empty::before { content: attr(data-placeholder); }
+.block .text a { cursor: pointer; }
+.handle { flex: none; margin-top: 4px; padding: 4px; cursor: grab; opacity: .35; touch-action: manipulation; }
+.block:hover > .handle, .handle:focus-visible, .block:focus-within > .handle { opacity: 1; }
+.block[data-type="h1"] .text { font-size: 1.6rem; font-weight: 700; line-height: 1.3; }
+.block[data-type="h2"] .text { font-size: 1.25rem; font-weight: 600; line-height: 1.4; }
+.block[data-type="h1"] { margin-top: 18px; }
+.block[data-type="h2"] { margin-top: 10px; }
+.block[data-type="quote"] .text { padding-left: 14px; border-left: 3px solid var(--accent); border-radius: 0; }
+.block[data-type="code"] .text { padding: 12px 14px; background: var(--surface); font: .95rem/1.5 Consolas, ui-monospace, monospace; }
+.block:not([data-type="number"]) { counter-reset: item; }
+.block[data-type="number"] { counter-increment: item; }
+.block[data-type="number"] .marker::before { content: counter(item) "."; }
+.marker { flex: none; min-width: 20px; padding: 4px 0; text-align: right; color: var(--muted); font-size: 1.05rem; line-height: 1.6; }
+.block > input { margin-top: 10px; }
+.block.checked .text { color: var(--muted); text-decoration: line-through; }
+.block hr { flex: 1; margin: 16px 0; border: 0; border-top: 1px solid var(--field); }
+.block figure { flex: 1; min-width: 0; margin: 6px 0; }
+.block figure .text { color: var(--muted); font-size: .9rem; }
+.block .zoom { display: block; max-width: 100%; padding: 0; cursor: zoom-in; }
+.block .zoom img { display: block; max-width: 100%; max-height: 70vh; border-radius: 6px; }
+.picture > .muted { display: block; padding: 24px; background: var(--surface); border-radius: 6px; }
+.bookmark { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; margin: 4px 0; padding: 12px 14px; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; text-decoration: none; }
+.bookmark:hover { border-color: var(--field); }
+.bookmark > span { display: grid; min-width: 0; }
+.bookmark small { overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+.drop-before { box-shadow: 0 -2px 0 var(--lime); }
+.drop-after { box-shadow: 0 2px 0 var(--lime); }
+.block-menu { position: absolute; z-index: 2; top: 100%; left: 0; width: 280px; max-width: calc(100vw - 48px); max-height: 320px; overflow-y: auto; padding: 6px; background: var(--surface); border: 1px solid var(--field); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / .35); }
+.block-menu.above { top: auto; bottom: 100%; }
+.block-menu .row { display: grid; width: 100%; padding: 8px 10px; border-radius: 6px; }
+.block-menu .row:hover, .block-menu .row:focus-visible, .block-menu [data-active] { background: var(--raised); }
+.block-menu p { padding: 8px 10px; }
+.tail { place-items: center start; min-height: 80px; padding: 8px 40px; cursor: text; }
+.zoomed { padding: 0; cursor: zoom-out; }
+.zoomed img { display: block; max-width: 100%; max-height: 86dvh; }
+dialog:has(.zoomed) { width: fit-content; max-width: calc(100% - 24px); padding: 8px; }
+@media (max-width: 560px) {
+  .project-title, .project-icon { font-size: 1.5rem; }
+  .project-icon { width: 52px; }
+  .toolbar button { padding: 6px 10px; }
+  .handle { margin-left: -8px; }
+  .block { gap: 4px; }
+}

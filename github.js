@@ -7,14 +7,17 @@ const FILE = "plan.json";
 const VERSION = 1;
 const ROUNDS = 600_000;
 
+// Escrever em um projeto grava a toda hora: junta as mudanças em menos envios.
+export const waitFor = (path) => (path.startsWith("projects/") ? 20_000 : undefined);
+
 export class SyncError extends InputError {}
 
-const toBase64 = (bytes) => {
+export const toBase64 = (bytes) => {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary);
 };
-const fromBase64 = (value) => Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
+export const fromBase64 = (value) => Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
 const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
 
 async function deriveKey(passphrase, salt) {
@@ -41,8 +44,9 @@ async function unseal(file, key) {
 
 // config: { get, set } guarda { repo, token, key, salt, last } neste aparelho.
 // merge: recebe os registros remotos, junta com os locais e devolve todos.
+// files: imagens deste aparelho { read, write, has, isSent, markSent, forgetSent }.
 // create: só o computador pode criar o arquivo; o celular espera por ele.
-export function createSync({ config, merge, create = false, delay = 2000, api: base = API }) {
+export function createSync({ config, merge, files, create = false, delay = 2000, api: base = API }) {
   let seen = null; // { etag, sha, records } do último arquivo lido
   let problem = null;
   let running = null;
@@ -92,7 +96,48 @@ export function createSync({ config, merge, create = false, delay = 2000, api: b
     return { file, sha: data.sha, etag: tag };
   }
 
+  // Cada imagem é um arquivo criptografado à parte, enviado uma vez só. O nome
+  // leva um pedaço do sal: com outra senha, os arquivos são outros.
+  const imagePath = ({ repo, salt }, id) => `/repos/${repo}/contents/imagens/${salt.replace(/\W/g, "").slice(0, 8)}-${id}`;
+  const imagesIn = (records) => [...new Set(Object.values(records).map(({ v }) => v?.file).filter(Boolean))];
+
+  async function sendImages(settings, records) {
+    for (const id of imagesIn(records)) {
+      if (await files.isSent(id)) continue;
+      const bytes = await files.read(id);
+      if (!bytes) continue;
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const data = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await importKey(settings.key), bytes));
+      const { status } = await api(settings, "PUT", imagePath(settings, id), {
+        body: { message: "Sincroniza uma imagem", content: toBase64(new Uint8Array([...iv, ...data])) },
+      });
+      // 422: o arquivo já existe, de um envio anterior.
+      if (![200, 201, 422].includes(status)) throw new SyncError(`O GitHub recusou uma imagem (erro ${status}).`);
+      await files.markSent(id);
+    }
+  }
+  async function receiveImages(settings, records) {
+    for (const id of imagesIn(records)) {
+      if (await files.has(id)) continue;
+      const { status, data } = await api(settings, "GET", imagePath(settings, id));
+      if (status !== 200 || !data.content) continue; // ainda não chegou: tenta na próxima
+      const sealed = fromBase64(data.content);
+      try {
+        const iv = sealed.slice(0, 12);
+        await files.write(id, new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, await importKey(settings.key), sealed.slice(12))));
+        await files.markSent(id);
+      } catch (error) {
+        console.error("Imagem ilegível:", id, error);
+      }
+    }
+  }
+
+  // As imagens vão antes do texto que fala delas e são baixadas por último.
   async function exchange(settings) {
+    await receiveImages(settings, await exchangeRecords(settings));
+  }
+
+  async function exchangeRecords(settings) {
     for (let attempt = 0; attempt < 5; attempt++) {
       const found = await readFile(settings, seen?.etag);
       if (!found) seen = null;
@@ -103,13 +148,15 @@ export function createSync({ config, merge, create = false, delay = 2000, api: b
       if (!seen && !create) throw new SyncError("Os dados não estão mais no repositório. Abra o Plan no computador para enviá-los de novo.");
       const remote = seen?.records ?? {};
       const { records } = await merge(remote);
-      if (seen && !Object.entries(records).some(([key, record]) => isNewer(record, remote[key]))) return;
+      if (!seen) await files.forgetSent(); // repositório vazio ou refeito
+      await sendImages(settings, records);
+      if (seen && !Object.entries(records).some(([key, record]) => isNewer(record, remote[key]))) return records;
       const { status, data } = await api(settings, "PUT", filePath(settings), {
         body: { message: "Sincroniza o Plan", content: toBase64(new TextEncoder().encode(await seal(records, settings))), sha: seen?.sha },
       });
       if (status === 200 || status === 201) {
         seen = { etag: null, sha: data.content.sha, records };
-        return;
+        return records;
       }
       // Outro aparelho gravou no meio do caminho: lê de novo e junta.
       if (status !== 409 && status !== 422) throw new SyncError(`O GitHub recusou a gravação (erro ${status}).`);
@@ -144,9 +191,9 @@ export function createSync({ config, merge, create = false, delay = 2000, api: b
 
   return {
     sync,
-    soon() {
+    soon(wait = delay) {
       clearTimeout(timer);
-      timer = setTimeout(sync, delay);
+      timer = setTimeout(sync, wait);
       timer.unref?.();
     },
     async status() {
@@ -172,6 +219,7 @@ export function createSync({ config, merge, create = false, delay = 2000, api: b
       if (found) await unseal(found.file, settings.key);
       await running;
       seen = null;
+      await files.forgetSent();
       await exchange(settings);
       problem = null;
       await config.set({ ...settings, last: Date.now() });

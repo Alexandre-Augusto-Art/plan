@@ -3,6 +3,7 @@ import { icon } from "./icons.js";
 import { emptyState, h, pageHeader } from "./ui.js";
 import { editTask, taskList } from "./tasks.js";
 import { toBuy } from "./items.js";
+import { newProject, projectCard, projectsOf } from "./projects.js";
 
 const itemKey = (tab, section, item) => `${tab.id}/${section.title}/${item.label ?? item}`;
 const itemsOf = (section) => section.items ?? section.phases.flatMap((phase) => phase.items);
@@ -51,26 +52,32 @@ function subtabs(tab, current) {
   const link = (id, label, count) => h("a", {
     href: `#${tab.id}${id && "/" + id}`, "data-key": `sub-${id}`, "aria-current": id === current && "page",
   }, label, count > 0 && h("span.muted", String(count)));
-  return h("nav.subtabs", { "aria-label": `Partes de ${tab.label}` }, link("", "Plano"), link("projetos", "Projetos", tab.projects.length));
+  return h("nav.subtabs", { "aria-label": `Partes de ${tab.label}` }, link("", "Plano"), link("projetos", "Projetos", projectsOf(tab.id).length + (tab.projects ?? []).length));
 }
 
-const projectCard = ({ title, when, text, url, link }) => h("section.card",
+const planProject = ({ title, when, text, url, link }) => h("section.card",
   when && h("p.muted", when),
   h("h2", title),
   text && h("p", text),
   url && h("a.button", { href: url, target: "_blank", rel: "noopener" }, link ?? "Abrir projeto", icon("right")));
 
 export function areaView(tab, sub = "") {
-  const projects = Boolean(tab.projects) && sub === "projetos";
+  if (sub === "projetos") {
+    const fixed = tab.projects ?? []; // os que vêm dos textos do plano
+    const own = projectsOf(tab.id);
+    return [
+      pageHeader(tab.id, tab.label, tab.intro, { label: "Novo projeto", run: () => newProject(tab.id) }),
+      subtabs(tab, "projetos"),
+      own.length + fixed.length
+        ? h("div.grid", own.map(projectCard), fixed.map(planProject))
+        : h("section.card", emptyState(tab.id, "Nenhum projeto ainda", "Crie uma página com textos, listas, links e imagens.")),
+    ];
+  }
   const tasks = state.tasks.filter((task) => task.area === tab.id && !task.done_on);
   return [
     pageHeader(tab.id, tab.label, tab.intro, { label: "Nova tarefa", run: () => editTask({ area: tab.id }) }),
-    tab.projects && subtabs(tab, projects ? "projetos" : ""),
-    ...(projects
-      ? [tab.projects.length
-        ? h("div.grid", tab.projects.map(projectCard))
-        : h("section.card", emptyState(tab.id, "Nenhum projeto ainda", `Os projetos de ${tab.label} vão aparecer aqui.`))]
-      : [tasks.length > 0 && h("section.card", h("h2", "Tarefas"), taskList(tasks, { showArea: false })),
-        h("div.grid", tab.sections.map((section) => planSection(tab, section)))]),
+    subtabs(tab, ""),
+    tasks.length > 0 && h("section.card", h("h2", "Tarefas"), taskList(tasks, { showArea: false })),
+    h("div.grid", tab.sections.map((section) => planSection(tab, section))),
   ];
 }
