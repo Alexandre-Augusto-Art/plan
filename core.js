@@ -168,6 +168,37 @@ const plain = (block) => block.runs.map((run) => run.t).join("").trim();
 const newId = () => `${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
 export const isNewer = (a, b) => !b || a.t > b.t || (a.t === b.t && JSON.stringify(a.v) > JSON.stringify(b.v));
 
+// Compartilhamento: registro próprio, para que mudar o projeto em outro aparelho
+// nunca religue um link desligado. `old` lista os links cujos arquivos devem sair do GitHub.
+const NO_SHARE = { id: null, key: null, old: [] };
+function newShare(old) {
+  const [id, key] = [16, 32].map((size) => crypto.getRandomValues(new Uint8Array(size)));
+  return {
+    id: [...id].map((byte) => byte.toString(16).padStart(2, "0")).join(""),
+    key: btoa(String.fromCharCode(...key)).replaceAll("+", "-").replaceAll("/", "_").replace("=", ""),
+    old,
+  };
+}
+// O que vai para cada link: só o conteúdo da página.
+export function sharesIn(records) {
+  const entries = Object.entries(records);
+  return entries.filter(([key, { v }]) => key.startsWith("share:") && v).map(([key, { v: share }]) => {
+    const project = key.slice(6);
+    const { t, v } = records["project:" + project] ?? {};
+    if (!share.id || !v) return { project, old: [...share.old, ...(share.id ? [share.id] : [])] };
+    const parts = entries.filter(([name, record]) => name.startsWith("block:") && record.v?.project === project);
+    return {
+      project, ...share,
+      updated: Math.max(t, ...parts.map(([, record]) => record.t)),
+      page: {
+        title: v.title, icon: v.icon, area: v.area,
+        blocks: parts.filter(([, record]) => !record.v.gone)
+          .map(([name, record]) => ({ id: name.slice(6), ...record.v, project: undefined })).sort(byPosition),
+      },
+    };
+  });
+}
+
 // `records`: Map de chave -> { t, v }. `save` recebe [[chave, registro]] e grava.
 export function createCore({ records, save, today = localToday, now = Date.now }) {
   const commit = (list) => {
@@ -190,6 +221,7 @@ export function createCore({ records, save, today = localToday, now = Date.now }
 
   const blocksOf = (id) => list("block").filter((block) => block.project === id).sort(byPosition);
 
+  const shareOf = (id) => records.get("share:" + id)?.v ?? NO_SHARE;
   // Resumo para os cartões. `updated` muda quando qualquer parte da página muda.
   function projects() {
     const pages = new Map(list("project").map((project) => [project.id, { ...project, updated: records.get("project:" + project.id).t, blocks: [] }]));
@@ -206,6 +238,7 @@ export function createCore({ records, save, today = localToday, now = Date.now }
       const todos = blocks.filter((block) => block.type === "todo");
       return {
         ...page,
+        share: shareOf(page.id).id ? { id: shareOf(page.id).id, key: shareOf(page.id).key } : null,
         cover: page.cover ?? blocks.find((block) => block.type === "image")?.file ?? null,
         excerpt: (blocks.filter((block) => block.type === "text").map(plain).find(Boolean) ?? blocks.map(plain).find(Boolean) ?? "").slice(0, 160),
         todos: todos.length,
@@ -285,8 +318,17 @@ export function createCore({ records, save, today = localToday, now = Date.now }
       put("project:" + id, { ...get("project:" + id), ...clean(PROJECT_FIELDS, input) });
       return { updated: updated(id) };
     },
+    share(id) {
+      get("project:" + id);
+      if (!shareOf(id).id) put("share:" + id, newShare(shareOf(id).old));
+    },
+    unshare(id) {
+      const { id: link, old } = shareOf(id);
+      if (link) put("share:" + id, { ...NO_SHARE, old: [...old, link] });
+    },
     deleteProject(id) {
       get("project:" + id);
+      this.unshare(id);
       commit([next("project:" + id, null), ...blocksOf(id).map((block) => next("block:" + block.id, { project: id, gone: true }))]);
     },
     project: (id) => ({ id, ...get("project:" + id), updated: updated(id), blocks: blocksOf(id).map(({ project, ...block }) => block) }),
@@ -349,6 +391,8 @@ export function coreRoute(core, method, path, body) {
     case "GET projects/id": return core.project(id);
     case "PATCH projects/id": return core.editProject(id, body);
     case "DELETE projects/id": core.deleteProject(id); return {};
+    case "POST projects/id/share": core.share(id); return {};
+    case "DELETE projects/id/share": core.unshare(id); return {};
     case "PUT projects/id/blocks": return core.saveBlocks(id, body);
     case "PUT checks": core.setCheck(body.key, body.done === true); return {};
     default: return null;

@@ -59,7 +59,8 @@ calcular();
 </div>`,
 };
 
-export function embed(block, hub, touch) {
+// `fixed`: página compartilhada, sem edição do código.
+export function embed(block, hub, touch, { fixed = false } = {}) {
   // Se o código travou a página da última vez, ele não roda sozinho de novo.
   const mark = `plan-embed-${block.id}`;
   const marked = (on) => {
@@ -168,12 +169,12 @@ export function embed(block, hub, touch) {
   addEventListener("pagehide", leave);
   theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   width.observe(stage);
-  root.append(stage, problem, panel);
+  root.append(stage, problem, fixed ? "" : panel);
   if (marked()) {
     stage.append(h("div.actions",
       h("span.muted", "Este código não terminou de abrir da última vez."),
       h("button", { type: "button", onclick: run }, "Executar mesmo assim"),
-      h("button", { type: "button", onclick: () => edit(true) }, "Editar código")));
+      !fixed && h("button", { type: "button", onclick: () => edit(true) }, "Editar código")));
   } else run();
   root.edit = edit;
   return root;

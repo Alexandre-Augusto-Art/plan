@@ -4,6 +4,7 @@ import { MODELS, createHub, embed } from "./embed.js";
 import { icon } from "./icons.js";
 import { image, imageUrl, saveImage } from "./images.js";
 import { linkify, readRuns, select, selectionIn, showRuns, sliceRuns, textOf } from "./richtext.js";
+import { openShare } from "./share.js";
 import { request, tryChange } from "./state.js";
 import { h, openForm, toast } from "./ui.js";
 
@@ -576,6 +577,7 @@ export function createEditor(project, areas) {
   const area = choice("area", "Área", areas);
   const stage = choice("status", "Situação", Object.entries(STATUS));
   const back = h("a", { href: "" });
+  const sharer = h("button", { type: "button", onclick: () => openShare(id, flush) });
   const tool = (label, content, run) => h("button", {
     type: "button", "aria-label": label, title: label, onpointerdown: (event) => event.preventDefault(), onclick: run,
   }, content);
@@ -588,6 +590,7 @@ export function createEditor(project, areas) {
     h("div.project-top", back, h("span.spacer"), status),
     h("div.project-head", emoji, title),
     h("div.actions.project-meta", stage, area, h("span.spacer"),
+      sharer,
       h("button.danger", { type: "button", onclick: async (event) => {
         if (!event.target.dataset.sure) {
           event.target.dataset.sure = "1";
@@ -632,6 +635,7 @@ export function createEditor(project, areas) {
     if (document.activeElement !== title) title.value = next.title;
     if (document.activeElement !== emoji) emoji.value = next.icon;
     area.value = next.area;
+    sharer.replaceChildren(icon("share"), next.share ? "Compartilhado" : "Compartilhar");
     stage.value = next.status;
     back.href = `#${next.area}/projetos`;
     back.replaceChildren(icon("left"), `Projetos de ${areas.find(([value]) => value === next.area)[1]}`);

@@ -23,7 +23,7 @@ export const projectCard = (project) => h("a.card.project-card", { href: `#proje
   project.cover && image(project.cover),
   h("h2", project.icon && `${project.icon} `, project.title || "Sem título"),
   project.excerpt && h("p.muted", project.excerpt),
-  h("p.details", h("span.tag", STATUS[project.status]), project.todos > 0 && h("span", `${project.done} de ${project.todos} tarefas`)));
+  h("p.details", h("span.tag", STATUS[project.status]), project.share && h("span", "Compartilhado"), project.todos > 0 && h("span", `${project.done} de ${project.todos} tarefas`)));
 
 let editor = null;
 export function projectView(project) {

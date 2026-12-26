@@ -1,9 +1,12 @@
 // Sincroniza os registros por um arquivo criptografado em um repositório privado
 // do GitHub. Usado pelo computador e pelo celular.
-import { InputError, isNewer } from "./core.js";
+import { InputError, isNewer, sharesIn } from "./core.js";
 
 const API = "https://api.github.com";
+const RAW = "https://raw.githubusercontent.com";
 const FILE = "plan.json";
+export const SHARE_REPO = "plan-compartilhado"; // público, só com páginas criptografadas
+const SHARE_FILE = "pagina.json";
 const VERSION = 1;
 const ROUNDS = 600_000;
 
@@ -25,6 +28,44 @@ async function deriveKey(passphrase, salt) {
   return toBase64(new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: fromBase64(salt), iterations: ROUNDS }, base, 256)));
 }
 const importKey = (key) => crypto.subtle.importKey("raw", fromBase64(key), "AES-GCM", false, ["encrypt", "decrypt"]);
+
+// Bytes soltos, com o vetor inicial na frente.
+async function lock(key, bytes) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  return new Uint8Array([...iv, ...new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await importKey(key), bytes))]);
+}
+const unlock = async (key, bytes) =>
+  new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.slice(0, 12) }, await importKey(key), bytes.slice(12)));
+
+// --- Páginas compartilhadas ---
+const fromLink = (key) => key.replaceAll("-", "+").replaceAll("_", "/") + "=";
+export const shareUrl = (repo, { id, key }) => `https://${repo.split("/")[0].toLowerCase()}.github.io/plan/ver.html#${id}.${key}`;
+
+export async function readShare(owner, id, key) {
+  const load = async (name) => {
+    let response;
+    try {
+      response = await fetch(`${RAW}/${owner}/${SHARE_REPO}/HEAD/${id}/${name}`);
+    } catch {
+      throw new SyncError("Sem resposta do GitHub. Confira a internet e tente de novo.");
+    }
+    if (response.status === 404) throw new SyncError("Este link foi desligado ou ainda está sendo preparado.");
+    if (!response.ok) throw new SyncError("O GitHub não respondeu como esperado. Tente de novo em alguns minutos.");
+    return response;
+  };
+  const { updated, data } = await (await load(SHARE_FILE)).json();
+  let packed;
+  try {
+    packed = await unlock(fromLink(key), fromBase64(data));
+  } catch {
+    throw new SyncError("O link está incompleto ou errado. Copie o endereço inteiro.");
+  }
+  return {
+    updated,
+    page: JSON.parse(new TextDecoder().decode(await pipe(packed, new DecompressionStream("gzip")))),
+    openFile: async (file) => unlock(fromLink(key), new Uint8Array(await (await load(file)).arrayBuffer())),
+  };
+}
 
 async function seal(records, { key, salt }) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -49,6 +90,7 @@ async function unseal(file, key) {
 export function createSync({ config, merge, files, create = false, delay = 2000, api: base = API }) {
   let seen = null; // { etag, sha, records } do último arquivo lido
   let problem = null;
+  let shareProblem = null;
   let running = null;
   let again = false;
   let timer;
@@ -107,10 +149,8 @@ export function createSync({ config, merge, files, create = false, delay = 2000,
       if (await files.isSent(id)) continue;
       const bytes = await files.read(id);
       if (!bytes) continue;
-      const iv = crypto.getRandomValues(new Uint8Array(12));
-      const data = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await importKey(settings.key), bytes));
       const { status } = await api(settings, "PUT", imagePath(settings, id), {
-        body: { message: "Sincroniza uma imagem", content: toBase64(new Uint8Array([...iv, ...data])) },
+        body: { message: "Sincroniza uma imagem", content: toBase64(await lock(settings.key, bytes)) },
       });
       // 422: o arquivo já existe, de um envio anterior.
       if (![200, 201, 422].includes(status)) throw new SyncError(`O GitHub recusou uma imagem (erro ${status}).`);
@@ -122,10 +162,8 @@ export function createSync({ config, merge, files, create = false, delay = 2000,
       if (await files.has(id)) continue;
       const { status, data } = await api(settings, "GET", imagePath(settings, id));
       if (status !== 200 || !data.content) continue; // ainda não chegou: tenta na próxima
-      const sealed = fromBase64(data.content);
       try {
-        const iv = sealed.slice(0, 12);
-        await files.write(id, new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, await importKey(settings.key), sealed.slice(12))));
+        await files.write(id, await unlock(settings.key, fromBase64(data.content)));
         await files.markSent(id);
       } catch (error) {
         console.error("Imagem ilegível:", id, error);
@@ -135,7 +173,74 @@ export function createSync({ config, merge, files, create = false, delay = 2000,
 
   // As imagens vão antes do texto que fala delas e são baixadas por último.
   async function exchange(settings) {
-    await receiveImages(settings, await exchangeRecords(settings));
+    const records = await exchangeRecords(settings);
+    await receiveImages(settings, records);
+    shareProblem = null;
+    try {
+      await sendShares(settings, records);
+    } catch (error) {
+      // Um link com problema não atrapalha a sincronização dos dados.
+      shareProblem = error instanceof SyncError ? error.message : "Erro ao enviar a página compartilhada.";
+      if (!(error instanceof SyncError)) console.error(error);
+    }
+  }
+
+  // `settings.shared` guarda o que este aparelho já enviou, e `settings.removed`, os links já apagados.
+  async function sendShares(settings, records) {
+    const root = `/repos/${settings.repo.split("/")[0]}/${SHARE_REPO}`;
+    const put = async (path, bytes, sha) => {
+      const { status } = await api(settings, "PUT", path, { body: { message: "Atualiza", content: toBase64(bytes), sha } });
+      if (status === 404) throw new SyncError(`A chave deste aparelho não tem acesso ao repositório ${SHARE_REPO}.`);
+      if (status !== 200 && status !== 201) throw new SyncError(`O GitHub recusou a página compartilhada (erro ${status}).`);
+    };
+    const drop = async (path, sha) => {
+      const { status } = await api(settings, "DELETE", path, { body: { message: "Remove", sha } });
+      if (status !== 200 && status !== 404) throw new SyncError(`O GitHub não apagou a página compartilhada (erro ${status}).`);
+    };
+    const list = async (dir) => {
+      const { status, data } = await api(settings, "GET", dir);
+      return new Map(status === 200 ? data.map(({ name, sha }) => [name, sha]) : []);
+    };
+    const shares = sharesIn(records);
+
+    for (const id of shares.flatMap(({ old }) => old)) {
+      if (settings.removed?.includes(id)) continue;
+      const dir = `${root}/contents/${id}`;
+      for (const [name, sha] of await list(dir)) await drop(`${dir}/${name}`, sha);
+      settings.removed = [...settings.removed ?? [], id];
+    }
+
+    for (const { project, id, key, updated, page } of shares) {
+      if (!id || !page || (settings.shared?.[project]?.id === id && settings.shared[project].updated >= updated)) continue;
+      const { status, data } = await api(settings, "GET", root);
+      if (status !== 200) throw new SyncError(`Crie o repositório público ${SHARE_REPO} e dê acesso a ele na chave deste aparelho.`);
+      if (data.private !== false) throw new SyncError(`O repositório ${SHARE_REPO} precisa ser público para o link abrir.`);
+      const dir = `${root}/contents/${id}`;
+      const found = await list(dir);
+      const images = [...new Set(page.blocks.filter(({ type }) => type === "image").map(({ file }) => file))];
+      let complete = true;
+      for (const file of images) {
+        if (found.has(file)) continue;
+        const bytes = await files.read(file);
+        if (bytes) await put(`${dir}/${file}`, await lock(fromLink(key), bytes));
+        else complete = false; // a imagem ainda não chegou a este aparelho
+      }
+      let newer = false;
+      if (found.has(SHARE_FILE)) {
+        try {
+          const old = await api(settings, "GET", `${dir}/${SHARE_FILE}`);
+          newer = JSON.parse(new TextDecoder().decode(fromBase64(old.data.content))).updated >= updated;
+        } catch (error) {
+          if (error instanceof SyncError) throw error;
+        }
+      }
+      if (!newer) {
+        const packed = await pipe(new TextEncoder().encode(JSON.stringify(page)), new CompressionStream("gzip"));
+        await put(`${dir}/${SHARE_FILE}`, new TextEncoder().encode(JSON.stringify({ updated, data: toBase64(await lock(fromLink(key), packed)) })), found.get(SHARE_FILE));
+        for (const [name, sha] of found) if (name !== SHARE_FILE && !images.includes(name)) await drop(`${dir}/${name}`, sha);
+      }
+      if (complete) settings.shared = { ...settings.shared, [project]: { id, updated } };
+    }
   }
 
   async function exchangeRecords(settings) {
@@ -199,7 +304,8 @@ export function createSync({ config, merge, files, create = false, delay = 2000,
     },
     async status() {
       const settings = await config.get();
-      return settings ? { connected: true, repo: settings.repo, last: settings.last ?? null, problem } : { connected: false };
+      return settings ? { connected: true, repo: settings.repo, last: settings.last ?? null, problem, shareProblem,
+        shared: Object.fromEntries(Object.entries(settings.shared ?? {}).map(([project, { updated }]) => [project, updated])) } : { connected: false };
     },
 
     async connect({ repo, token, passphrase } = {}) {
