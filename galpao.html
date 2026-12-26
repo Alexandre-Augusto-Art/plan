@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Galpão criativo</title>
+<meta name="claude:search" content="Plano de um galpão criativo coletivo em Santa Bárbara d'Oeste, para apresentar a amigos e possíveis sócios. Mostra compra, financiamento, fontes de renda, energia solar, poço, regras e etapas. Tem calculadora de parcelas e simulador de renda mensal, com um corte ilustrado do prédio. Também: makerspace, creative space, plano de negócio.">
+<style>
+/* Mesmas cores, fontes e peças do app Plan (app/public/styles.css). Escuro é o padrão. */
+:root{color-scheme:dark;--bg:light-dark(#f1f2ee,#17171b);--side:light-dark(#fff,#1d1d22);--surface:light-dark(#fff,#222227);--raised:light-dark(#f1f2ee,#2d2d33);--text:light-dark(#1d1f1a,#f1f1f3);--muted:light-dark(#5d6158,#a0a0aa);--line:light-dark(#dcdfd6,#34343b);--field:light-dark(#8a8f83,#6c6c78);--danger:light-dark(#b3261e,#ff9d94);--lime:#9bc53d;--accent:light-dark(#4c6d0c,#a9d24b);--blue:light-dark(#2459b8,#8ab0f5);--orange:light-dark(#b8660f,#efb36c);
+--wall:light-dark(#fafbf7,#44444e);--shade:light-dark(#e3e6dc,#383841);--ink:light-dark(#1d1f1a,#17171b);--g1:light-dark(#cdd2c2,#34343b);--g2:light-dark(#bcc2ae,#2a2a30);--water:light-dark(#8fb4ee,#35538c)}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;display:grid;grid-template-columns:256px minmax(0,1fr);background:var(--bg);color:var(--text);font:16px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+h1,h2,h3,p{margin:0}h1,h2{text-wrap:balance}
+h1{font-size:2rem;line-height:1.2}h2{font-size:1.5rem;line-height:1.25;font-weight:600}h3{font-size:1.05rem;font-weight:600}
+strong,b{font-weight:600}p{max-width:72ch}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.soft{color:var(--muted)}.small{font-size:.9rem}
+.icon{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#sidebar{position:sticky;top:0;height:100dvh;padding:24px 12px 16px;overflow-y:auto;background:var(--side)}
+.brand{display:flex;align-items:center;gap:10px;padding:0 12px 20px;font-size:1.2rem;font-weight:600}.brand .icon,.brand i{color:var(--accent);font-style:normal}
+nav p{padding:4px 12px 8px;color:var(--muted);font-size:.9rem}
+nav a{position:relative;display:flex;align-items:center;gap:14px;padding:10px 12px;color:var(--muted);border-radius:6px;text-decoration:none}
+nav a:hover{color:var(--text);background:color-mix(in srgb,var(--raised) 60%,transparent)}
+nav a[aria-current]{color:var(--text);background:var(--raised);font-weight:600}nav a[aria-current] .icon{color:var(--accent)}
+nav a[aria-current]::after{content:"";position:absolute;right:-8px;width:4px;height:22px;background:var(--lime);border-radius:2px}
+.page-wrap{width:100%;max-width:1200px;margin:0 auto;padding:32px 32px 64px;display:grid;gap:56px}
+main{display:grid;gap:56px}
+.in{display:grid;gap:16px}.stack{display:grid;gap:12px;align-content:start}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.two>*,.three>div,.src>div,.flow>li,#regras .rows{padding:20px;background:var(--surface);border-radius:8px}
+.page{display:flex;align-items:center;gap:14px}
+.badge{display:grid;place-items:center;flex:none;width:52px;height:52px;color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent);border-radius:8px}.badge .icon{width:26px;height:26px}
+.hero,.hero .two{display:grid;gap:12px}.hero .page{margin-bottom:12px}.hero .two{align-items:stretch}
+.hero .facts{display:grid;gap:12px;padding:0;background:none;grid-template-rows:1fr auto auto;grid-template-columns:repeat(2,minmax(0,1fr))}
+.facts>*{padding:20px;background:var(--surface);border-radius:8px}.facts b{display:block;font-size:1.7rem;line-height:1.2}
+.facts .date{grid-column:1/-1;display:grid;align-content:center;color:#17171b;background:var(--lime)}.facts .date b{font-size:2.6rem}
+.facts .note{grid-column:1/-1;display:grid;gap:12px;align-content:start}
+.art{display:grid;gap:8px;align-content:center}.art svg{display:block;width:100%;max-width:440px;margin:auto}.art text{font:600 17px "Segoe UI",system-ui,sans-serif;fill:var(--text)}
+.rows{margin:0;padding:0;list-style:none}
+.rows>li{display:flex;justify-content:space-between;gap:20px;padding:10px 0;border-top:1px solid var(--line)}.rows>li:first-child{border:0}
+.rows b{white-space:nowrap;font-variant-numeric:tabular-nums}.rows>.sum{border-top:2px solid var(--field);font-weight:600;font-size:1.1rem}
+.two>.rows,#regras .rows{padding:10px 20px}
+label.f{display:grid;grid-template-columns:1fr auto;gap:0 12px}label.f output{font-weight:600}
+input[type=range]{grid-column:1/-1;width:100%;height:36px;margin:0;accent-color:var(--lime);cursor:pointer}
+.big{font-size:2.6rem;font-weight:600;line-height:1.15}.neg{color:var(--danger)}
+.bars{display:grid;gap:12px}.bar span{display:flex;justify-content:space-between;gap:12px}
+.bar i{display:block;height:12px;margin-top:4px;background:var(--field);border-radius:4px}.bar.best i{background:var(--lime)}.bar.best{font-weight:600}
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;color:var(--muted)}.res b{display:block;color:var(--text);font-size:1.25rem;line-height:1.3}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;min-height:44px;padding:8px 14px;color:var(--text);background:var(--raised);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+button:hover{border-color:var(--field)}
+button[aria-pressed=true]{color:#17171b;background:var(--lime);border-color:var(--lime);font-weight:600}
+.src{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
+.src>div{display:grid;gap:6px;grid-template-rows:auto 1fr auto}
+.src header{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.src header b{font-size:1.15rem;white-space:nowrap;color:var(--accent)}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.flow li{display:grid;gap:8px;align-content:start}.flow b.n{font-size:1.35rem;line-height:1.2;color:var(--accent)}
+.check{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}.check input{width:18px;height:18px;accent-color:var(--lime)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.three>div{display:grid;gap:8px;align-content:start}
+ul.t{margin:0;padding-left:20px;display:grid;gap:8px}.two>ul.t{padding-left:40px}
+@media(max-width:1200px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:899px){
+html{scroll-padding-top:68px}
+body{display:block}
+#sidebar{z-index:2;height:auto;padding:6px 8px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}
+.brand,nav p,nav a::after{display:none}nav{display:flex;gap:4px;width:max-content}nav a{gap:8px;min-height:44px}
+.page-wrap{padding:20px 16px 48px}.page-wrap,main{gap:44px}
+.three{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}h1{font-size:1.6rem}h2{font-size:1.35rem}}
+@media(max-width:560px){.flow{grid-template-columns:minmax(0,1fr)}.page{align-items:flex-start}.badge{width:44px;height:44px}.facts b{font-size:1.35rem}.facts .date b,.big{font-size:2.2rem}}
+</style>
+</head>
+<body>
+<aside id="sidebar"><div class="brand"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-5M12 15.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3"/></svg><span>Plan<i>.</i></span></div><nav aria-label="Seções"><p>Galpão criativo</p>
+<a href="#compra"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.5l2 11h10.5l2-8H6.5M9 20.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2M17 20.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2"/></svg>Compra</a>
+<a href="#financiamento"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1M8 3v4M16 3v4M4 10h16"/></svg>Financiamento</a>
+<a href="#renda"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16M12 12v2"/></svg>Renda</a>
+<a href="#energia"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.300l1.4 1.400M17.3 17.300l1.4 1.400M5.3 18.700l1.4-1.400M17.3 6.700l1.4-1.4"/></svg>Energia e água</a>
+<a href="#pessoas"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6M18 14.5c2.2.8 3.5 2.6 3.5 5.5"/></svg>Quem entra</a>
+<a href="#regras"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8"/></svg>Regras</a>
+<a href="#etapas"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3.5 2"/></svg>Etapas</a>
+</nav></aside>
+<div class="page-wrap">
+<header class="hero">
+  <div class="page"><span class="badge"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-6h4v6"/></svg></span><div><h1>Um galpão para criar, produzir e receber gente</h1></div></div>
+  <div class="two">
+    <div class="facts">
+      <div class="date">Para comprar e abrir<b>R$ 565 mil</b></div>
+      <div>Preço pedido<b>R$ 889 mil</b></div>
+      <div>Custo por mês<b>R$ 11,3 mil</b></div>
+      <div class="note"><p>Plano para comprar um galpão de 362 m² no Jardim Paulista, em Santa Bárbara d’Oeste, e dividir o espaço entre oficina, estúdio, loja e eventos.</p>
+      <p class="soft small">Estudo inicial, com estimativas de dezembro de 2026. Nada foi negociado ainda.</p><p><a href="https://www.vivareal.com.br/imovel/galpao-deposito-armazem-jardim-paulista-bairros-santa-barbara-d-oeste-362m2-venda-RS889000-id-2750130010/">Ver o anúncio</a></p></div>
+    </div>
+    <div class="art">
+  <svg viewBox="0 16 480 574" role="img" aria-label="Corte ilustrado do galpão: painéis solares no telhado, tattoo e piercing em cima, café embaixo, salão com mesas, 3D e eventos, estoque e servidores no subsolo, cisterna à esquerda e poço à direita">
+    <circle cx="66" cy="62" r="38" style="fill:var(--lime)"/>
+    <path d="M0 330H480V590H0Z" style="fill:var(--g1)"/><path d="M0 460Q120 440 240 462T480 452V590H0Z" style="fill:var(--g2)"/>
+    <path d="M0 548Q120 532 240 550T480 540V590H0Z" style="fill:var(--water)"/>
+    <path d="M62 330V160L420 108V330Z" style="fill:var(--wall)"/>
+    <path d="M62 160L420 108V136L62 188Z" style="fill:var(--shade)"/>
+    <path d="M44 163L436 106V94L44 151Z" style="fill:var(--text)"/>
+    <g stroke-width="2" style="fill:var(--water);stroke:var(--wall)"><path d="M130 128L212 116V100L130 112Z"/><path d="M216 115L298 103V87L216 99Z"/><path d="M302 102L384 90V74L302 86Z"/></g>
+    <path d="M62 250H206V330H62Z" style="fill:var(--shade)"/><path d="M206 139V330" stroke-width="5" style="stroke:var(--text)"/><path d="M62 250H206" stroke-width="5" style="stroke:var(--text)"/>
+    <path d="M62 330H420V430H62Z" style="fill:var(--shade)"/><path d="M240 330V430" stroke-width="5" style="stroke:var(--text)"/>
+    <path d="M62 160V430H420V108M62 330H420" fill="none" stroke-width="6" style="stroke:var(--text)"/>
+    <g style="fill:var(--ink)"><path d="M232 292H322V299H232ZM240 299h5v28h-5zM310 299h5v28h-5zM340 268h52v59h-52z"/><path d="M262 280h30v12h-30z"/></g>
+    <path d="M347 275h38v40h-38z" style="fill:var(--lime)"/><path d="M358 302h16v13h-16zM364 275h4v14h-4z" style="fill:var(--orange)"/>
+    <g style="fill:var(--ink)"><path d="M78 398H160V426H78Z" opacity=".25"/><path d="M340 376h30v50h-30zM376 376h30v50h-30z"/></g>
+    <g style="fill:var(--lime)"><path d="M345 384h20v3h-20zM345 393h20v3h-20zM381 384h20v3h-20zM381 393h20v3h-20z"/></g>
+    <g fill="none" stroke-width="7" style="stroke:var(--orange)"><circle cx="94" cy="412" r="9"/><circle cx="120" cy="412" r="9"/><circle cx="146" cy="412" r="9"/></g>
+    <path d="M52 160V352" stroke-width="6" style="stroke:var(--water)"/><rect x="8" y="350" width="46" height="66" rx="6" style="fill:var(--water)"/><path d="M8 368h46v42q0 6-6 6H14q-6 0-6-6z" style="fill:var(--blue)"/>
+    <path d="M444 312V560" stroke-width="12" style="stroke:var(--wall)"/><path d="M444 318V560" stroke-width="5" style="stroke:var(--water)"/><path d="M430 304h28v26h-28z" style="fill:var(--field)"/>
+    <g style="fill:var(--ink)"><text x="74" y="218">Tattoo, piercing</text><text x="74" y="280">Café, recepção</text><text x="222" y="190">Mesas, impressão 3D,</text><text x="222" y="212">cursos e eventos</text><text x="78" y="360">Estoque</text><text x="256" y="360">Servidores</text><text x="286" y="62">Energia solar</text></g>
+    <g style="fill:var(--text)"><text x="8" y="444">Cisterna</text><text x="386" y="482">Poço</text></g>
+  </svg>
+    <p class="soft small">Ilustração. A divisão real depende da visita.</p></div>
+  </div>
+</header>
+
+<main>
+<section id="compra" class="band"><div class="in">
+  <div class="stack"><h2>São R$ 565 mil para abrir. A autonomia vem depois.</h2>
+  <p>A maior parte é a entrada do imóvel. Solar, poço e servidores entram numa segunda etapa, quando o espaço já estiver gerando renda.</p></div>
+  <div class="two">
+    <div class="stack"><h3>Para comprar e abrir</h3><ul class="rows">
+      <li><span>Entrada de 40%</span><b>R$ 356 mil</b></li>
+      <li><span>Imposto e cartório, cerca de 5%</span><b>R$ 44 mil</b></li>
+      <li><span>Divisórias, elétrica, pias e ventilação</span><b>R$ 60 mil</b></li>
+      <li><span>Bancadas, móveis e equipamentos</span><b>R$ 25 mil</b></li>
+      <li><span>Primeiro estoque</span><b>R$ 10 mil</b></li>
+      <li><span>Reserva para o primeiro ano</span><b>R$ 70 mil</b></li>
+      <li class="sum"><span>Total</span><b>R$ 565 mil</b></li></ul></div>
+    <div class="stack"><h3>Segunda etapa: autonomia</h3><ul class="rows">
+      <li><span>Solar de 10 kWp com bateria de 10 kWh</span><b>R$ 65 mil</b></li>
+      <li><span>Poço, bomba, análise e licenças</span><b>R$ 55 mil</b></li>
+      <li><span>Cisterna e filtros</span><b>R$ 12 mil</b></li>
+      <li><span>Servidores, rede e nobreak</span><b>R$ 15 mil</b></li>
+      <li class="sum"><span>Total</span><b>R$ 147 mil</b></li></ul>
+      <p class="soft small">O anúncio está no ar desde outubro de 2024. Vale propor R$ 800 mil: a entrada cai R$ 36 mil e a parcela, cerca de R$ 600.</p></div>
+  </div>
+</div></section>
+
+<section id="financiamento" class="band"><div class="in">
+  <div class="stack"><h2>Melhor caminho: parcela fixa longa, com pagamento extra todo mês</h2>
+  <p>A parcela obrigatória fica menor, o que dá segurança nos meses fracos. Nos meses bons, o extra abate a dívida e corta anos de juros. Peça ao banco que o extra <strong>reduza o prazo</strong>.</p></div>
+  <div class="two">
+    <div class="stack" id="ctl"></div>
+    <div class="stack">
+      <div><p>Parcela por mês</p><div class="big" id="oP" aria-live="polite"></div></div>
+      <div class="res" id="res"></div>
+      <h3>Juros pagos até o fim</h3><div class="bars" id="juros"></div>
+    </div>
+  </div>
+  <p class="soft small">Simulação sem TR e sem seguros. Prazo de até 20 anos, juros de 12% a 13,5% ao ano e entrada de 40% são referências para imóvel comercial, ainda não confirmadas pelo banco. A renda mínima usa o limite de 30% da renda familiar.</p>
+</div></section>
+
+<section id="renda" class="band"><div class="in">
+  <div class="stack"><h2>Dez fontes de renda, para não depender de uma só</h2>
+  <p>Os valores são o que <strong>sobra depois do custo direto</strong> de cada venda. São metas para testar, não resultados garantidos. Escolha um cenário ou mova os controles.</p>
+  <div class="btns" id="pre"><button data-k="0">Começo</button><button data-k="1">Meta em 12 a 18 meses</button><button data-k="2">Espaço cheio</button></div></div>
+  <div class="src" id="src"></div>
+</div></section>
+
+<section class="band"><div class="in two">
+  <div class="stack"><h2>A conta do mês</h2><p>Resultado com os controles acima</p><div class="big" id="saldo" aria-live="polite"></div><p id="frase"></p>
+    <label class="check"><input type="checkbox" id="solar"> Já com energia solar instalada</label></div>
+  <ul class="rows" id="conta"></ul>
+</div></section>
+
+<section id="energia" class="band"><div class="in">
+  <div class="stack"><h2>Quase off-grid: usa a rede, mas não para sem ela</h2>
+  <p>Sair totalmente da rede exigiria muito mais bateria. O sistema híbrido é mais barato e mantém o essencial ligado quando falta luz ou água.</p></div>
+  <ol class="flow">
+    <li><h3>Sol</h3><b class="n">1.200 kWh por mês</b><span>Geração média estimada de 10 kWp, usando perto de 50 m² de telhado.</span></li>
+    <li><h3>Bateria</h3><b class="n">Cerca de 15 horas</b><span>Para luz, internet, bomba e servidores, num consumo médio de 600 W. Impressoras e ar-condicionado ficam de fora.</span></li>
+    <li><h3>Chuva</h3><b class="n">12 mil litros por mês</b><span>Média de 140 m² de telhado, bem menor no inverno. Para limpeza, descarga e horta.</span></li>
+    <li><h3>Poço</h3><b class="n">R$ 25 a 80 mil</b><span>O preço muda com a profundidade. A água só serve para beber depois de análise e tratamento.</span></li>
+  </ol>
+  <div class="two">
+    <div class="stack"><h3>Ordem de instalação</h3><ul class="t"><li>Primeiro a cisterna, que é barata e tem poucas exigências.</li><li>Depois o solar, com inversor preparado para bateria. Antes, um engenheiro avalia se o telhado aguenta.</li><li>O poço por último, com estudo do terreno e espaço para a máquina entrar.</li></ul></div>
+    <div class="stack"><h3>Cuidados com o poço</h3><ul class="t"><li>É preciso ter autorização da SP Águas antes de perfurar.</li><li>A água do poço deve correr em tubulação separada da rede pública.</li><li>Pode não haver vazão suficiente. Por isso, ele não entra na conta de abertura.</li></ul></div>
+  </div>
+</div></section>
+
+<section id="pessoas" class="band"><div class="in">
+  <h2>Dá para participar sem comprar uma parte do prédio</h2>
+  <div class="three">
+    <div><h3>Sócio do imóvel</h3><p>Coloca dinheiro na entrada, entra no financiamento e tem parte do prédio no próprio nome.</p><p class="soft">Com 3 sócios, abrir custa perto de R$ 188 mil para cada um. Com 4, R$ 141 mil.</p></div>
+    <div><h3>Residente</h3><p>Paga mensalidade por mesa ou sala e usa oficina, internet, copa e área comum.</p><p class="soft">Mesa por R$ 350 ao mês. Sala de tattoo ou piercing por R$ 1.200 ao mês, por profissional.</p></div>
+    <div><h3>Parceiro de projeto</h3><p>Não paga mensalidade. Entra em cursos, eventos ou protótipos e divide o resultado de cada trabalho.</p><p class="soft">Porcentagem combinada por escrito antes de começar.</p></div>
+  </div>
+  <div class="two">
+    <div class="stack"><h3>Quem já faz sentido no time</h3><ul class="t"><li>Arte, produto e projetos 3D</li><li>Operação das impressoras</li><li>Tech art, jogos e programação</li><li>Café e cozinha</li><li>Logística, estoque e envios</li><li>Tattoo e piercing, ainda a convidar</li></ul></div>
+    <div class="stack"><h3>Combinar antes de assinar</h3><ul class="t"><li>Quanto cada um coloca e que parte recebe</li><li>Quem decide, e o que exige voto de todos</li><li>O que acontece se alguém sair ou parar de pagar</li><li>De quem são os equipamentos e os projetos</li><li>Contrato revisado por advogado</li></ul></div>
+  </div>
+</div></section>
+
+<section id="regras" class="band"><div class="in">
+  <h2>O que precisa estar liberado para cada uso</h2>
+  <ul class="rows">
+    <li><span><strong>Prédio.</strong> Matrícula sem dívidas, 362 m² averbados com o subsolo e certidão de uso do solo que aceite todas as atividades.</span></li>
+    <li><span><strong>Tattoo e piercing.</strong> Sala exclusiva, pia própria, esterilização, descarte de agulhas e licença da Vigilância Sanitária. No Estado de São Paulo, menores não podem fazer.</span></li>
+    <li><span><strong>Festas e eventos.</strong> Licença dos bombeiros, limite de pessoas, saídas de emergência, alvará e controle de barulho. O subsolo não recebe público sem projeto aprovado.</span></li>
+    <li><span><strong>Café.</strong> Licença sanitária e área separada da oficina e do estúdio.</span></li>
+    <li><span><strong>Impressão 3D e eletrônica.</strong> Exaustão para resina e solda, extintores e local próprio para baterias de lítio.</span></li>
+    <li><span><strong>Filamentos.</strong> Começar comprando de importadores no Brasil. Importar direto só com volume, porque frete e impostos mudam a margem.</span></li>
+    <li><span><strong>Hospedagem e IA.</strong> Duas internets, nobreak e cópia fora do prédio. Começar com sites pequenos e IA para uso próprio, sem prometer serviço crítico.</span></li>
+    <li><span><strong>Marca própria.</strong> Usar personagens e artes originais, para vender sem problema de direito autoral.</span></li>
+  </ul>
+</div></section>
+
+<section id="etapas" class="band"><div class="in">
+  <h2>Só compramos se o grupo e a renda se provarem antes</h2>
+  <ol class="flow">
+    <li><h3>Meses 0 a 2: conferir</h3><span>Visitar com engenheiro, pedir matrícula, consultar a prefeitura e simular em pelo menos três bancos.</span></li>
+    <li><h3>Meses 2 a 8: testar</h3><span>Perguntar o valor do aluguel, pois o anúncio também oferece locação. O ideal é alugar com opção de compra e abrir oficina, mesas e marca própria.</span></li>
+    <li><h3>Meses 8 a 12: comprar</h3><span>Fechar a sociedade, negociar o preço e assinar só com o crédito aprovado por escrito.</span></li>
+    <li><h3>Depois de 12 meses: crescer</h3><span>Instalar cisterna, solar e poço. Ampliar eventos, servidores e estoque conforme a procura.</span></li>
+  </ol>
+  <div class="two">
+    <div class="stack"><h3>Compramos se</h3><ul class="t"><li>O prédio e todos os usos estiverem regulares</li><li>Houver R$ 565 mil juntos, com a reserva intacta</li><li>A renda somada dos compradores chegar perto de R$ 20 mil por mês</li><li>O teste já deixar pelo menos R$ 5 mil por mês</li></ul></div>
+    <div class="stack"><h3>Paramos ou mudamos de plano se</h3><ul class="t"><li>A conta só fechar no cenário de espaço cheio</li><li>Só uma pessoa puder assumir a dívida</li><li>O telhado ou o subsolo pedir obra cara</li><li>O aluguel de um espaço menor resolver o mesmo problema</li></ul></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="in two">
+  <div class="stack"><h2>Quer entrar?</h2><p>Responda a estas quatro perguntas. Com elas, já dá para saber se o plano fica de pé.</p></div>
+  <ul class="t"><li>Você quer ser sócio, residente ou parceiro?</li><li>O que faria no espaço, e quantas vezes por semana?</li><li>Quanto conseguiria pagar por mês, ou investir no começo?</li><li>Que equipamento, cliente ou habilidade você traz?</li></ul>
+</div></section>
+</main>
+
+<footer class="band"><div class="in small soft"><p>Fontes: <a href="https://www.caixa.gov.br/voce/habitacao/financiamento-de-imoveis/Paginas/default.aspx">Caixa, limite de renda</a>, <a href="https://www.spimovel.com.br/blog/qual-a-taxa-de-juros-para-financiamento-imobiliario-da-caixa-em-2025/2877/">SP Imóvel, prazo e juros comerciais (tabela de 2025)</a>, <a href="https://olhardigital.com.br/2026/04/12/curiosidades/quanto-custa-perfurar-um-poco-artesiano-em-2026/">Olhar Digital, custo de poço</a>, <a href="https://www.gov.br/anvisa/pt-br/assuntos/servicosdesaude/saloes-tatuagens-creches/tatuagem-e-piercing">Anvisa, tattoo e piercing</a>. Obra, equipamentos, solar, custos mensais e rendas são estimativas próprias, a confirmar com orçamento.</p></div></footer>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i), R=n=>(n<0?'– ':'')+'R$ '+Math.abs(Math.round(n)).toLocaleString('pt-BR');
+const mil=n=>'R$ '+Math.round(n/1e3).toLocaleString('pt-BR')+' mil';
+const C=[['preco','Preço negociado',700,889,889,1,v=>'R$ '+v+' mil'],['ent','Entrada',30,60,40,5,v=>v+'%'],['anos','Prazo',10,20,20,1,v=>v+' anos'],['taxa','Juros ao ano',11,15,13,.5,v=>String(v).replace('.',',')+'%'],['extra','Pagamento extra por mês',0,4000,1000,250,v=>R(v)],['soc','Sócios do imóvel',1,6,3,1,v=>v]];
+// nome, descrição, unidade, sobra por unidade, [começo, meta, cheio], máximo
+const S=[
+['Mesas e oficina','Mensalidade do makerspace, com bancada, internet e uso combinado das máquinas.','pessoas',350,[4,8,12],16],
+['Tattoo e piercing','Sala equipada para profissionais residentes. Quem atende cuida dos próprios clientes e materiais.','profissionais',1200,[1,2,3],4],
+['Protótipos sob medida','Projeto 3D, eletrônica e programação para empresas, artistas e inventores.','projetos',500,[2,5,9],14],
+['Chaveiros inteligentes','Marca própria com NFC, em eventos, loja online e venda para empresas.','peças',25,[20,40,80],200],
+['Quadros interagíveis','Arte da marca que responde ao toque, à luz ou ao celular. Peças de maior valor.','quadros',200,[1,4,8],15],
+['Cursos e oficinas','Impressão 3D, eletrônica, arte digital e jogos, em turmas pequenas.','turmas',650,[1,2,4],8],
+['Eventos e festas','Feiras geek, exposições, noites de jogos e aluguel do salão, dentro das regras.','eventos',700,[0,2,4],6],
+['Filamentos e materiais','Venda de filamentos importados, resinas, tags NFC e componentes.','itens',25,[10,30,70],150],
+['Sites, hospedagem e IA','Hospedagem de sites pequenos e automações. Os servidores também atendem o grupo.','clientes',50,[4,12,30],60],
+['Café','Atende residentes, cursos e eventos. Começa simples, sem depender de público da rua.','dias de venda',40,[0,10,22],26]];
+// custos fixos fora a parcela
+const F=[['Seguros e correção da dívida',400],['Energia',1500],['Internet, duas linhas',300],['IPTU',250],['Água',200],['Impostos e contador',1200],['Limpeza e manutenção',900],['Divulgação',300],['Seguro do prédio e sistemas',250]];
+
+$('ctl').innerHTML=C.map(([i,n,a,b,v,s])=>`<label class="f" for="${i}">${n}<output id="${i}-t"></output><input type="range" id="${i}" min="${a}" max="${b}" step="${s}" value="${v}"></label>`).join('');
+$('src').innerHTML=S.map((s,i)=>`<div><header><h3>${s[0]}</h3><b id="v${i}"></b></header><p class="soft small">${s[1]}</p><label class="f small" for="q${i}"><span id="u${i}"></span><input type="range" id="q${i}" min="0" max="${s[5]}" value="${s[4][1]}" aria-label="${s[0]}: ${s[2]} por mês"></label></div>`).join('');
+const inputs=[...document.querySelectorAll('input')], V=i=>+$(i).value;
+
+function draw(){
+  C.forEach(c=>$(c[0]+'-t').textContent=c[6](V(c[0])));
+  const p=V('preco')*1e3, e=p*V('ent')/100, L=p-e, n=V('anos')*12, i=(1+V('taxa')/100)**(1/12)-1;
+  const pmt=L*i/(1-(1+i)**-n), x=V('extra'), m=Math.log(1/(1-L*i/(pmt+x)))/Math.log(1+i);
+  $('oP').textContent=R(pmt);
+  const abrir=e+p*.05+165e3, y=Math.floor(Math.ceil(m-1e-6)/12), mo=Math.ceil(m-1e-6)%12;
+  $('res').innerHTML=[['Entrada',mil(e)],['Valor financiado',mil(L)],['Renda somada mínima',mil(pmt/.3)+' por mês'],['Quita com o extra em',y+' anos'+(mo?' e '+mo+(mo>1?' meses':' mês'):'')],['Para comprar e abrir',mil(abrir)],['Por sócio',mil(abrir/V('soc'))]].map(r=>`<div>${r[0]}<b>${r[1]}</b></div>`).join('');
+  const J=[['Parcela fixa, sem extra',pmt*n-L],['Parcela que diminui (SAC)',L*i*(n+1)/2],['Parcela fixa com extra',(pmt+x)*m-L]], M=Math.max(...J.map(j=>j[1]));
+  $('juros').innerHTML=J.map((j,k)=>`<div class="bar${k==2?' best':''}"><span>${j[0]}<b>${mil(j[1])}</b></span><i style="width:${j[1]/M*100}%"></i></div>`).join('');
+  let tot=0;
+  S.forEach((s,k)=>{const q=V('q'+k),v=q*s[3];tot+=v;$('v'+k).textContent=R(v);$('u'+k).textContent=`${q} ${s[2]} × ${R(s[3])}`});
+  const sol=$('solar').checked, f=F.map(c=>c[0]=='Energia'&&sol?['Energia, com solar',500]:c), custo=pmt+f.reduce((a,c)=>a+c[1],0), s=tot-custo;
+  $('conta').innerHTML=[['Renda das atividades',tot],['Parcela do financiamento',-pmt],...f.map(c=>[c[0],-c[1]])].map(r=>`<li><span>${r[0]}</span><b>${R(r[1])}</b></li>`).join('')+`<li class="sum"><span>${s<0?'Falta':'Sobra'}</span><b>${R(Math.abs(s))}</b></li>`;
+  $('saldo').textContent=(s<0?'Faltam ':'Sobram ')+R(Math.abs(s));
+  $('saldo').classList.toggle('neg',s<0);
+  $('frase').textContent=s<0?`O grupo precisa completar esse valor. Em um ano, seriam ${mil(-s*12)}.`:s<x?'Cobre os custos, mas ainda não paga o extra do financiamento nem o trabalho de quem opera o espaço.':`Cobre os custos e o extra de ${R(x)}. O que passar disso ainda precisa remunerar quem trabalha no espaço.`;
+  document.querySelectorAll('#pre button').forEach((b,k)=>b.setAttribute('aria-pressed',S.every((s,j)=>V('q'+j)==s[4][k])));
+}
+document.addEventListener('input',draw);
+$('pre').addEventListener('click',e=>{const k=e.target.dataset.k;if(k){S.forEach((s,i)=>$('q'+i).value=s[4][k]);draw()}});
+// Marca no menu a seção que está na tela.
+const links=[...document.querySelectorAll('nav a')];
+const spot=()=>{let cur;for(const l of links)if($(l.hash.slice(1)).getBoundingClientRect().top<innerHeight*.35)cur=l;
+  for(const l of links)if(l!==cur)l.removeAttribute('aria-current');
+  if(cur&&!cur.hasAttribute('aria-current')){cur.setAttribute('aria-current','true');const b=$('sidebar');if(b.scrollWidth>b.clientWidth)b.scrollTo({left:cur.offsetLeft-40})}};
+document.addEventListener('scroll',spot,{passive:true});spot();
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>inputs.map(e=>[e.id,e.type=='checkbox'?e.checked:e.value]));
+const start=d=>{if(Array.isArray(d))d.forEach(([i,v])=>{const e=$(i);if(e)e[e.type=='checkbox'?'checked':'value']=v});draw()};
+draw();hot?.ready?.(start);
+}
+</script>
+</body>
+</html>
