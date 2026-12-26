@@ -2,7 +2,7 @@
 import { coreRoute, createCore } from "./core.js";
 import { createSync } from "./github.js";
 import { setBackend } from "./state.js";
-import { guideLink, syncForm } from "./sync.js";
+import published from "./published.js";
 import { h } from "./ui.js";
 
 const done = (request) => new Promise((resolve, reject) => {
@@ -48,7 +48,11 @@ const sync = createSync({
 setBackend(async (method, path, body) => {
   switch (`${method} ${path}`) {
     case "GET state": return { ...await withCore((core) => core.state()), google: null, sync: await sync.status() };
-    case "PUT sync": return sync.connect(body);
+    case "PUT sync": {
+      const result = await sync.connect(body);
+      navigator.storage?.persist?.();
+      return result;
+    }
     case "POST sync": return sync.sync();
     case "DELETE sync": return sync.disconnect();
     default: {
@@ -60,9 +64,8 @@ setBackend(async (method, path, body) => {
 });
 
 async function start() {
-  const content = await withCore((core) => core.content());
-  if (!content) return welcome();
-  globalThis.CONTENT = content;
+  // Vale o texto mais recente: o sincronizado ou o que veio com o site.
+  globalThis.CONTENT = await withCore((core) => core.contentTime() > published.time ? core.content() : published.content);
   document.body.className = "app";
   document.querySelector("main").replaceChildren();
   await import("./app.js");
@@ -70,21 +73,6 @@ async function start() {
   addEventListener("online", () => sync.sync());
   // Ao sair do app, envia na hora o que mudou.
   document.addEventListener("visibilitychange", () => { if (document.hidden) sync.sync(); });
-}
-
-function welcome() {
-  document.querySelector("main").replaceChildren(h("div.start",
-    h("h1", "Conectar o Plan"),
-    h("p", "Conecte este aparelho aos dados que o Plan do seu computador já enviou. Depois disso, ele abre mesmo sem internet."),
-    guideLink(),
-    h("section.card", syncForm({
-      phone: true,
-      connect: async (values) => {
-        await sync.connect(values);
-        navigator.storage?.persist?.();
-        await start();
-      },
-    }))));
 }
 
 navigator.serviceWorker?.register("sw.js").catch((error) => console.error(error));

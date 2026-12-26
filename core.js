@@ -185,6 +185,7 @@ export function createCore({ records, save, today = localToday, now = Date.now }
 
     // Textos do plano: o computador publica, o celular só lê.
     content: () => records.get("content:plan")?.v ?? null,
+    contentTime: () => records.get("content:plan")?.t ?? 0,
     setContent(content) {
       if (JSON.stringify(content) !== JSON.stringify(records.get("content:plan")?.v)) put("content:plan", content);
     },

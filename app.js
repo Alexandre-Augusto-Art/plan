@@ -16,7 +16,7 @@ const groups = [
     { id: "compras", label: "Compras", icon: "cart", view: itemsView },
   ]],
   ["Áreas da vida", CONTENT.map((tab) => ({
-    id: tab.id, label: tab.label, icon: tab.id, area: tab.id, view: () => areaView(tab),
+    id: tab.id, label: tab.label, icon: tab.id, area: tab.id, view: (sub) => areaView(tab, sub),
   }))],
 ];
 const syncPage = { id: "sincronizar", label: "Sincronizar", icon: "sync", view: syncView };
@@ -62,7 +62,8 @@ addEventListener("keydown", (event) => { if (event.key === "Escape" && isOpen())
 matchMedia("(min-width: 900px)").addEventListener("change", () => setMenu(false));
 
 function render() {
-  const page = pages.find(({ id }) => "#" + id === location.hash) ?? pages[0];
+  const [pageId, sub] = location.hash.slice(1).split("/"); // #home/projetos
+  const page = pages.find(({ id }) => id === pageId) ?? pages[0];
   // A tela é refeita a cada mudança; foco e seções abertas são mantidos.
   const focused = document.activeElement?.dataset?.key;
   const opened = [...main.querySelectorAll("details[open]")].map((node) => node.dataset.key);
@@ -73,7 +74,7 @@ function render() {
     if (link.hash === "#" + page.id) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
-  main.replaceChildren(...page.view().flat(9).filter(Boolean));
+  main.replaceChildren(...page.view(sub).flat(9).filter(Boolean));
   tick();
   main.querySelectorAll("details").forEach((node) => { node.open = opened.includes(node.dataset.key); });
   if (focused) main.querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
