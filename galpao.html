@@ -79,6 +79,13 @@ main{padding:20px 16px 48px;gap:44px}h1{font-size:1.6rem}h2{font-size:1.35rem}}
 .ideias dl{display:grid;grid-template-columns:7.5rem minmax(0,1fr);gap:6px 12px;margin:0}
 .ideias dt{color:var(--muted)}.ideias dd{margin:0}
 @media(max-width:700px){.ideias{grid-template-columns:minmax(0,1fr)}.ideias dl{grid-template-columns:minmax(0,1fr);gap:0}.ideias dd{margin-bottom:8px}}
+.cat{padding-bottom:4px;border-bottom:1px solid var(--line)}.cat:last-child{border:0}
+.cat label.cat-nome{font-weight:600}
+.cat summary{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--muted);cursor:pointer;list-style:none}
+.cat summary::-webkit-details-marker{display:none}.cat summary:hover{color:var(--text)}
+.cat summary::after{content:"";width:7px;height:7px;margin-top:-4px;border:solid var(--accent);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.cat [open]>summary::after{margin-top:4px;transform:rotate(225deg)}
+.cat details>div{padding:4px 0 12px 16px}
 </style>
 </head>
 <body>
@@ -160,7 +167,7 @@ main{padding:20px 16px 48px;gap:44px}h1{font-size:1.6rem}h2{font-size:1.35rem}}
     <div class="card stack"><p>Parcela por mês</p><div class="big" id="parcela" aria-live="polite"></div><div class="results" id="resultado"></div></div>
   </div>
   <div class="two">
-    <div class="card stack"><h3>Renda do creative lab</h3><div class="buttons" id="cenarios"><button data-k="0">Começo</button><button data-k="1">Meta</button></div><div class="stack" id="fontes"></div></div>
+    <div class="card stack"><h3>Renda do creative lab</h3><div class="buttons" id="cenarios"><button data-k="0">Começo</button><button data-k="1">Meta</button></div><p class="soft small">Mova a barra da categoria ou abra para ajustar cada ideia. As sem preço começam em zero.</p><div class="stack" id="fontes"></div></div>
     <div class="card stack"><p>A conta do mês</p><div class="big" id="saldo" aria-live="polite"></div><p id="frase"></p><label class="check"><input type="checkbox" id="solar"> Já com energia solar</label><ul class="rows" id="conta"></ul></div>
   </div>
 </div>
@@ -173,11 +180,20 @@ const PRAZO = 240, JUROS = 1.13 ** (1 / 12) - 1; // 20 anos, 13% ao ano
 const COMECO = 170e3; // primeira obra 65, móveis 25, estoque 10, reserva 70
 // id, nome, mínimo, máximo, valor inicial, passo, como mostrar
 const COMPRA = [["preco", "Preço negociado", 500, 570, 570, 5, (v) => "R$ " + v + " mil"], ["entrada", "Entrada", 30, 60, 40, 5, (v) => v + "%"], ["socios", "Sócios", 1, 6, 3, 1, (v) => v]];
-// nome, [singular, plural], sobra por unidade, [começo, meta], máximo
-const FONTES = [["Mesas e oficina", ["pessoa", "pessoas"], 350, [4, 8], 12], ["Tattoo e piercing", ["profissional", "profissionais"], 1200, [1, 1], 2], ["Protótipos sob medida", ["projeto", "projetos"], 500, [2, 5], 10], ["Chaveiros com NFC", ["peça", "peças"], 25, [20, 40], 120], ["Cursos", ["turma", "turmas"], 650, [1, 2], 6], ["Eventos", ["evento", "eventos"], 700, [0, 1], 4]];
+// id, nome, [singular, plural], sobra por unidade, [começo, meta], máximo.
+// Ideia ainda sem preço: null no lugar da unidade, e a barra vai direto em reais por mês.
+const CATEGORIAS = [
+  ["Espaço e convivência", [["f0", "Mesas e oficina", ["pessoa", "pessoas"], 350, [4, 8], 12], ["f1", "Tattoo e piercing", ["profissional", "profissionais"], 1200, [1, 1], 2], ["f5", "Eventos e exposições", ["evento", "eventos"], 700, [0, 1], 4], ["f6", "Clube de cartas, RPG e jogos", null, 100, [0, 0], 30], ["f7", "Café", ["dia", "dias"], 40, [0, 0], 22]]],
+  ["Arte e produtos", [["f8", "Peças interativas e cenografia", null, 100, [0, 0], 30], ["f3", "Chaveiros com NFC", ["peça", "peças"], 25, [20, 40], 120], ["f9", "Quadros interativos", ["quadro", "quadros"], 200, [0, 0], 8], ["f10", "Roupas e brindes personalizados", null, 100, [0, 0], 30], ["f11", "Filamentos e materiais", ["item", "itens"], 25, [0, 0], 70]]],
+  ["Vídeo e digital", [["f12", "Vídeos, UGC e motion com automação", null, 100, [0, 0], 30], ["f13", "Estúdio para foto e podcast", null, 100, [0, 0], 30], ["f14", "Sites, hospedagem e IA", ["cliente", "clientes"], 50, [0, 0], 30]]],
+  ["Tecnologia e consertos", [["f2", "Protótipos sob medida", ["projeto", "projetos"], 500, [2, 5], 10], ["f15", "Manutenção de impressoras 3D", null, 100, [0, 0], 30], ["f16", "Bikes e patinetes elétricos", null, 100, [0, 0], 30], ["f17", "Eletrônicos usados", null, 100, [0, 0], 30], ["f18", "Sensores para indústrias", null, 100, [0, 0], 30], ["f19", "Casa segura para idosos", null, 100, [0, 0], 30], ["f20", "Solar com bateria", null, 100, [0, 0], 30]]],
+  ["Educação e impacto", [["f4", "Cursos e oficinas", ["turma", "turmas"], 650, [1, 2], 6], ["f21", "Robótica e computação para escolas", null, 100, [0, 0], 30], ["f22", "Peças acessíveis e sensoriais", null, 100, [0, 0], 30], ["f23", "Editais de cultura e impacto", null, 100, [0, 0], 30]]],
+];
+const FONTES = CATEGORIAS.flatMap(([, ideias]) => ideias);
+const ESCALA = 10000; // as cinco barras usam a mesma escala, para comparar
 const CUSTOS = [["Energia", 1500], ["Impostos e contador", 1200], ["Limpeza e manutenção", 900], ["Internet, água e IPTU", 750], ["Seguros e correção da dívida", 650], ["Divulgação", 300]];
 $("compra").innerHTML = COMPRA.map(([id, nome, min, max, v, passo]) => `<label class="field" for="${id}">${nome}<output id="${id}-t"></output><input type="range" id="${id}" min="${min}" max="${max}" step="${passo}" value="${v}"></label>`).join("");
-$("fontes").innerHTML = FONTES.map(([nome, , , cenarios, max], i) => `<label class="field" for="f${i}"><span>${nome} <span class="soft small" id="f${i}-u"></span></span><output id="f${i}-t"></output><input type="range" id="f${i}" min="0" max="${max}" value="${cenarios[1]}"></label>`).join("");
+$("fontes").innerHTML = CATEGORIAS.map(([nome, ideias], c) => `<div class="cat"><label class="field cat-nome">${nome}<output id="c${c}-t"></output><input type="range" data-cat="${c}" min="0" max="${ESCALA}" step="50"></label><details><summary>Ajustar as ${ideias.length} ideias</summary><div class="stack">${ideias.map(([id, ideia, , , cenarios, max]) => `<label class="field" for="${id}"><span>${ideia} <span class="soft small" id="${id}-u"></span></span><output id="${id}-t"></output><input type="range" id="${id}" min="0" max="${max}" value="${cenarios[1]}"></label>`).join("")}</div></details></div>`).join("");
 const valor = (id) => Number($(id).value);
 
 function calcular() {
@@ -187,11 +203,19 @@ function calcular() {
   $("parcela").textContent = reais(parcela);
   $("resultado").innerHTML = [["Para começar", mil(comecar)], ["Por sócio", mil(comecar / socios)], ["Valor financiado", mil(preco - entrada)], ["Renda somada mínima", mil(parcela / 0.3) + " por mês"]].map(([nome, texto]) => `<div>${nome}<b>${texto}</b></div>`).join("");
   let renda = 0;
-  FONTES.forEach(([, unidade, sobra], i) => {
-    const q = valor("f" + i);
-    renda += q * sobra;
-    $("f" + i + "-t").textContent = reais(q * sobra);
-    $("f" + i + "-u").textContent = `${q} ${unidade[q === 1 ? 0 : 1]}`;
+  CATEGORIAS.forEach(([, ideias], c) => {
+    let soma = 0;
+    for (const [id, , unidade, sobra] of ideias) {
+      const q = valor(id);
+      soma += q * sobra;
+      $(id + "-t").textContent = reais(q * sobra);
+      $(id + "-u").textContent = unidade ? `${q} ${unidade[q === 1 ? 0 : 1]}` : "preço a confirmar";
+    }
+    renda += soma;
+    $("c" + c + "-t").textContent = reais(soma);
+    const barra = document.querySelector(`[data-cat="${c}"]`);
+    if (barra !== arrastando) barra.value = soma;
+    barra.setAttribute("aria-valuetext", reais(soma));
   });
   const custos = CUSTOS.map(([nome, v]) => (nome === "Energia" && $("solar").checked ? ["Energia, com solar", 500] : [nome, v]));
   const saldo = renda - parcela - custos.reduce((soma, c) => soma + c[1], 0);
@@ -199,20 +223,64 @@ function calcular() {
   $("saldo").textContent = (saldo < 0 ? "Faltam " : "Sobram ") + reais(Math.abs(saldo));
   $("saldo").classList.toggle("neg", saldo < 0);
   $("frase").textContent = saldo < 0 ? (socios > 1 ? `São ${reais(-saldo / socios)} por sócio.` : "Você completa esse valor.") + ` A reserva de R$ 70 mil cobre isso por ${70e3 / -saldo >= 24 ? "mais de 2 anos" : "cerca de " + Math.max(1, Math.floor(70e3 / -saldo)) + (70e3 / -saldo < 2 ? " mês" : " meses")}.` : "O lab paga o próprio espaço. Ainda falta remunerar quem trabalha nele.";
-  document.querySelectorAll("#cenarios button").forEach((b, k) => b.setAttribute("aria-pressed", FONTES.every((f, i) => valor("f" + i) === f[3][k])));
+  document.querySelectorAll("#cenarios button").forEach((b, k) => b.setAttribute("aria-pressed", FONTES.every((f) => valor(f[0]) === f[4][k])));
 }
-document.addEventListener("input", calcular);
+// Barra da categoria: reparte o valor entre as ideias, na proporção que elas já tinham.
+let arrastando = null, proporcao = {};
+function repartir(c, alvo) {
+  const ideias = CATEGORIAS[c][1];
+  let pesos = proporcao[c] ??= ideias.map(([id, , , sobra]) => valor(id) * sobra);
+  if (!pesos.some(Boolean)) pesos = ideias.map(([, , , sobra, cenarios]) => cenarios[1] * sobra);
+  if (!pesos.some(Boolean)) pesos = ideias.map((_, i) => (i === 0 ? 1 : 0));
+  const total = pesos.reduce((a, b) => a + b, 0);
+  const qs = ideias.map(([, , , sobra, , max], i) => Math.min(max, Math.floor(alvo * pesos[i] / total / sobra + 1e-9)));
+  let resto = alvo - qs.reduce((soma, q, i) => soma + q * ideias[i][3], 0);
+  const completar = (i) => {
+    const mais = Math.min(ideias[i][5] - qs[i], Math.floor(resto / ideias[i][3]));
+    qs[i] += mais;
+    resto -= mais * ideias[i][3];
+  };
+  const usadas = ideias.map((_, i) => i).filter((i) => pesos[i]).sort((a, b) => ideias[b][3] - ideias[a][3]);
+  usadas.forEach(completar);
+  // Só entra em outra ideia quando as que já rendem chegaram ao limite.
+  if (usadas.every((i) => qs[i] === ideias[i][5])) ideias.forEach((_, i) => completar(i));
+  ideias.forEach(([id], i) => { $(id).value = qs[i]; });
+}
+document.addEventListener("input", (e) => {
+  const c = e.target.dataset.cat;
+  if (c === undefined) proporcao = {};
+  else {
+    arrastando = e.target;
+    repartir(c, Number(e.target.value));
+  }
+  calcular();
+});
+document.addEventListener("change", () => { arrastando = null; calcular(); });
+// Setas do teclado: mudam uma unidade da ideia mais barata em uso.
+document.addEventListener("keydown", (e) => {
+  const c = e.target.dataset.cat, passo = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+  if (c === undefined || !passo) return;
+  e.preventDefault();
+  const livres = CATEGORIAS[c][1].filter(([id, , , , , max]) => (passo > 0 ? valor(id) < max : valor(id) > 0));
+  const usadas = livres.filter(([id, , , , cenarios]) => valor(id) || cenarios[1]);
+  const [ideia] = usadas.length ? usadas.sort((a, b) => a[3] - b[3]) : livres;
+  if (!ideia) return;
+  $(ideia[0]).value = valor(ideia[0]) + passo;
+  proporcao = {};
+  e.target.dispatchEvent(new Event("change", { bubbles: true }));
+});
 $("cenarios").addEventListener("click", (e) => {
   const k = e.target.dataset.k;
   if (k === undefined) return;
-  FONTES.forEach((f, i) => { $("f" + i).value = f[3][k]; });
+  proporcao = {};
+  FONTES.forEach((f) => { $(f[0]).value = f[4][k]; });
   calcular();
 });
 calcular();
 }
 </script>
 <p class="soft small">Valores de dezembro de 2026, sem orçamento fechado. A renda é o que sobra depois do custo direto e é uma meta, não uma garantia. O banco ainda precisa confirmar financiamento, prazo de 20 anos e juros de 13% ao ano.</p>
-<h3>Fontes de renda</h3><p>São 24 ideias em 5 categorias. Toque em uma para ver os detalhes. Só as marcadas “Já na conta” entram no cálculo acima.</p>
+<h3>Fontes de renda</h3><p>São 24 ideias em 5 categorias. Toque em uma para ver os detalhes. No cálculo acima, só as marcadas “Já na conta” têm valor na meta. As outras começam em zero.</p>
 <div class="rendas">
 <details>
 <summary><div><h3>Espaço e convivência</h3><span class="soft">Gente usando o lugar todo mês</span></div><span class="soft">5 ideias</span></summary>
